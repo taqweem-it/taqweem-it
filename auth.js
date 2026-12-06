@@ -197,6 +197,7 @@
   }
   function crInit() {
     CR = null; crBusy = null; window.APPX.setNoCred(false);
+    window.APPX.setGuard(CODE ? 'معاينة — ' + fmt(CODE.code) : '');
     if (!CODE) return window.APPX.setCGate(null);
     if (!SITE && CODE.credit) return window.APPX.setCGate(() => `التنزيل والطباعة والنسخ برمزك متاحة من رابط الموقع: ${SITE_URL}`);
     if (!crOn()) return window.APPX.setCGate(null);
