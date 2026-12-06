@@ -785,6 +785,7 @@ function wClone(src) {
 async function copyWord(box) {
   const pages = box ? [...box.querySelectorAll('.sheet')] : [];
   if (!pages.length) { say('لا توجد معاينة لنسخها.'); return; }
+  if (!creditOk('نسخ للصق في Word: ' + TL[S.mode].n)) return;
   const root = document.createElement('div'); root.setAttribute('dir', 'rtl');
   root.style.cssText = "direction:rtl;text-align:right;font-family:'Traditional Arabic','Simplified Arabic','Arial',serif;font-size:15px;line-height:1.6";
   pages.forEach((pg, i) => { if (i) { const br = document.createElement('br'); br.style.cssText = 'page-break-before:always'; root.append(br); } kids(pg).forEach(k => root.append(k)); });
@@ -805,6 +806,7 @@ async function copyWord(box) {
 const SITE = !!window.SITE_MODE;
 if (SITE) document.querySelectorAll('.site').forEach(b => { b.hidden = false; });
 function printPDF(html) {
+  if (!creditOk('PDF: ' + ((html.match(/<title>([^<]*)<\/title>/) || [])[1] || ''))) return;
   const doc = html.replace('</body>', '<script>addEventListener("load", () => setTimeout(() => print(), 600));<\/script></body>');
   const w = window.open('', '_blank');
   if (w) { w.document.open(); w.document.write(doc); w.document.close(); say('فُتحت الورقة في نافذة جديدة مع نافذة الطباعة: اختر «حفظ بصيغة PDF» بدل الطابعة. في الهاتف: مشاركة ← طباعة ← مشاركة/حفظ PDF.'); return; }
@@ -819,9 +821,15 @@ function noDl() {
   document.querySelectorAll('.exp').forEach(x => { if (!x.nextElementSibling || !x.nextElementSibling.classList.contains('dln')) { const p = document.createElement('p'); p.className = 'dln'; p.textContent = DLNO; x.after(p); } });
 }
 getDl().then(d => { if (!d && window.claude && typeof window.claude.use === 'function') noDl(); });
+/* رصيد التنزيل (رمز له رصيد في نسخة الموقع): كل تنزيل أو PDF أو نسخ = نقطة. البوابة CGATE يضبطها auth.js */
+let CGATE = null, NOCRED = false;
+const EXPSEL = '#dPaper,#dKey,#dHtml,#pdfQ,#cpy,#wcQ,#pdCard,#pdForm,#pdRec,#pdHtml,#pdfP,#pcpy,#wcP,#texp button';
+const CREDMSG = 'نفد رصيد التنزيل. اطلب رصيدًا جديدًا من زر «اشتراك» في شاشة الدخول.';
+function creditOk(what) { if (!CGATE) return true; const r = CGATE(String(what || '')); if (r === true) return true; lockTip(r); say(r); return false; }
 async function saveFile(name, data) {
   const d = await getDl();
   if (!d && window.claude && typeof window.claude.use === 'function') { noDl(); say(DLNO); return; }
+  if (!creditOk(name)) return;
   if (d) {
     try { await d.save({filename: name, data}); say('تم حفظ الملف: ' + name); }
     catch (e) {
@@ -844,6 +852,7 @@ $('#dHtml').onclick = () => saveFile(fname('السؤال القصير للطبا
 $('#wcQ').onclick = () => copyWord($('#sheet'));
 $('#pdfQ').onclick = () => printPDF(exportHTML(model()));
 $('#cpy').onclick = async () => {
+  if (!creditOk('نسخ النص: السؤال القصير')) return;
   const t = plainText(model()), box = $('#cpyBox');
   try { await navigator.clipboard.writeText(t); box.hidden = true; say('تم نسخ نص الورقة ونموذج الإجابة.'); }
   catch (e) { box.value = t; box.hidden = false; box.focus(); box.select(); say('حدّد النص في المربع وانسخه يدويًا.'); }
@@ -1378,6 +1387,7 @@ $('#pdHtml').onclick = () => saveFile(pfname('المشروع للطباعة', 'h
 $('#wcP').onclick = () => copyWord($('#psheet'));
 $('#pdfP').onclick = () => printPDF(pexportHTML(pmodel()));
 $('#pcpy').onclick = async () => {
+  if (!creditOk('نسخ النص: المشروع')) return;
   const t = pplain(pmodel()), box = $('#pcpyBox');
   try { await navigator.clipboard.writeText(t); box.hidden = true; say('تم نسخ نص بطاقة المشروع وأسئلة المناقشة.'); }
   catch (e) { box.value = t; box.hidden = false; box.focus(); box.select(); say('حدّد النص في المربع وانسخه يدويًا.'); }
@@ -1421,6 +1431,7 @@ const LOCKS = () => [
   ...[1, 2, 3].filter(d => !LVOK(d)).map(d => `#diff [data-d="${d}"],[data-act="sdiff"][data-d="${d}"],[data-act="alf"][data-i="${d}"],[data-pfl="${d}"]`),
   ...ALLU.filter(u => !UOK(u)).map(u => `[data-act="auf"][data-i="${u}"],[data-pfu="${u}"]`),
   '[data-plk]',
+  NOCRED && EXPSEL,
   !PERM.rand && '#rndBr,#rndAll,[data-act="srnd"],[data-act="srndAll"]',
   !PERM.shuf && '#shuf,#reshuf',
   !PERM.spec && '#tview [data-v="blue"],#texp [data-dx="blue"],#tview [data-v="map"],#texp [data-dx="map"]',
@@ -1443,7 +1454,7 @@ function lockTip(t) {
 document.addEventListener('click', e => {
   const sel = LOCKS(), el = sel && e.target.closest && e.target.closest(sel); if (!el) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  lockTip(el.closest('#grade') ? 'هذا الصف غير متاح في صلاحياتك. اطلبه من زر «اشتراك» في شاشة الدخول.' : el.closest('#sem') ? 'هذا الفصل الدراسي غير متاح في صلاحياتك. تواصل مع مدير البرنامج لإتاحته.' : el.hasAttribute('data-plk') ? 'هذا المحتوى غير متاح في صلاحياتك (الوحدة أو مستوى الصعوبة). تواصل مع مدير البرنامج لإتاحته.' : el.closest('#mode') ? 'هذه الأداة غير متاحة في صلاحياتك. اطلبها من زر «اشتراك» في شاشة الدخول.' : 'هذه الميزة غير متاحة في صلاحياتك. تواصل مع مدير البرنامج لإتاحتها.');
+  lockTip(NOCRED && el.matches(EXPSEL) ? CREDMSG : el.closest('#grade') ? 'هذا الصف غير متاح في صلاحياتك. اطلبه من زر «اشتراك» في شاشة الدخول.' : el.closest('#sem') ? 'هذا الفصل الدراسي غير متاح في صلاحياتك. تواصل مع مدير البرنامج لإتاحته.' : el.hasAttribute('data-plk') ? 'هذا المحتوى غير متاح في صلاحياتك (الوحدة أو مستوى الصعوبة). تواصل مع مدير البرنامج لإتاحته.' : el.closest('#mode') ? 'هذه الأداة غير متاحة في صلاحياتك. اطلبها من زر «اشتراك» في شاشة الدخول.' : 'هذه الميزة غير متاحة في صلاحياتك. تواصل مع مدير البرنامج لإتاحتها.');
 }, true);
 /* Enter والمسافة على عنصر مقفل لا تنفّذ شيئًا (بعض القوائم تختار بلوحة المفاتيح) */
 document.addEventListener('keydown', e => {
@@ -2139,7 +2150,7 @@ $('#texp').addEventListener('click', async e => {
   if (d === 'word') { copyWord($('#tsheet')); return; }
   if (d === 'pdf') { printPDF(texportHTML(M, V)); return; }
   if (d === 'html') { saveFile(`${TL[S.mode].n} للطباعة ${M.fname()}.html`, texportHTML(M, V)); return; }
-  if (d === 'cpy') { const t = $('#tsheet').innerText, box = $('#tcpyBox'); try { await navigator.clipboard.writeText(t); box.hidden = true; say('تم نسخ نص المعاينة الحالية.'); } catch (er) { box.value = t; box.hidden = false; box.focus(); box.select(); say('حدّد النص في المربع وانسخه يدويًا.'); } return; }
+  if (d === 'cpy') { if (!creditOk('نسخ النص: ' + TL[S.mode].n)) return; const t = $('#tsheet').innerText, box = $('#tcpyBox'); try { await navigator.clipboard.writeText(t); box.hidden = true; say('تم نسخ نص المعاينة الحالية.'); } catch (er) { box.value = t; box.hidden = false; box.focus(); box.select(); say('حدّد النص في المربع وانسخه يدويًا.'); } return; }
   const x = V.find(y => y.v === d); saveFile(`${x.f} ${M.fname(d)}.docx`, docxBlob(M.docx(d), x.land));
 });
 $('#metaT').innerHTML = metaHTML(false);
@@ -2202,7 +2213,8 @@ $('#pgen').addEventListener('input', e => { const el = e.target.closest('[data-p
 
 render();
 /* واجهة يستخدمها auth.js لضبط الصلاحيات */
-window.APPX = Object.freeze({ALLG, ALLU, esc, render, setPerm: p => { PERM = Object.assign(PDEF(), p); }, perm: () => PERM});
+window.APPX = Object.freeze({ALLG, ALLU, esc, render, setPerm: p => { PERM = Object.assign(PDEF(), p); }, perm: () => PERM,
+  setCGate: f => { CGATE = typeof f === 'function' ? f : null; }, setNoCred: v => { NOCRED = !!v; markLocks(); }});
 }
 </script>
 <script src="auth.js"></script>

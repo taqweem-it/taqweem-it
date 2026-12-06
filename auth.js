@@ -13,6 +13,10 @@
   const LINK = 'https://claude.ai/artifact/V97tuN4xKekDWW1RtuM5Ee';
   /* نسخة الموقع على GitHub Pages: لا حسابات ولا قاعدة بيانات، والدخول برمز فقط. SITE_URL رابطها، ويُرسل في رسائل الدعوة متى وُجد */
   const SITE = !!window.SITE_MODE, SITE_URL = 'https://taqweem-it.github.io/taqweem-it/';
+  /* خدمة الأرصدة (Google Apps Script مرتبط بجدول Google) ورابط الجدول للمدير. فارغان = الرصيد غير مفعّل */
+  const CREDIT_URL = '', SHEET_URL = '';
+  const CREDITS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 400, 500, 600];
+  const crText = n => n ? `${n} ${n <= 10 ? 'ملفات' : 'ملفًا'}` : 'بلا حد';
   const TOOLS = [['quiz', 'السؤال القصير'], ['stest', 'الاختبار القصير'], ['act', 'النشاط العملي'], ['ptest', 'الاختبار العملي'], ['proj', 'المشروع']];
   const ACTS = [['key', 'عرض نماذج الإجابة ومعايير التصحيح'], ['export', 'تنزيل ملفات Word'], ['print', 'ملف الطباعة (HTML) ونسخ النص'], ['edit', 'تعديل الأسئلة في البنك']];
   const ROLES = {
@@ -71,8 +75,9 @@
     put(RKEYS.indexOf(c.role), 2); put(mask(clean(c.grades), ALLG), 12); put(mask(c.tools, TOOLS.map(t => t[0])), 5);
     put(ACTS.reduce((m, a, i) => m | (c[a[0]] ? 1 << i : 0), 0), 4); put(FEATS.reduce((m, f, i) => m | (k[f[0]] ? 1 << i : 0), 0), 4);
     put(mask(k.sems, [1, 2]), 2); put(mask(k.units, ALLU), 6); put(mask(k.levels, [1, 2, 3]), 3);
-    put(c.exp, 7); put(GEN, 3); put(crypto.getRandomValues(new Uint16Array(1))[0], 12);
-    let v = (p << 20n) | await check20(p, 8, 2), out = '';
+    /* الإصدار 3 (16 خانة): مثل الإصدار 2، وآخر 12 بتًا = رقم عشوائي (6) + الرصيد ÷ 10 (6؛ صفر = بلا حد) */
+    put(c.exp, 7); put(GEN, 3); put(crypto.getRandomValues(new Uint8Array(1))[0], 6); put(Math.min(63, Math.round((+c.credit || 0) / 10)), 6);
+    let v = (p << 20n) | await check20(p, 8, 3), out = '';
     for (let i = 0; i < 16; i++) { out = B32[Number(v & 31n)] + out; v >>= 5n; }
     return out;
   }
@@ -80,17 +85,18 @@
     const c = norm(s);
     if ((c.length !== 12 && c.length !== 16) || [...c].some(ch => !B32.includes(ch))) return {err: 'الرمز يتكون من 16 خانة (أرقام وحروف إنجليزية)، أو 12 خانة في الرموز القديمة. تحقق من كتابته.'};
     let v = 0n; for (const ch of c) v = (v << 5n) | BigInt(B32.indexOf(ch));
-    const p = v >> 20n, v2 = c.length === 16;
-    if ((v & 0xFFFFFn) !== await check20(p, v2 ? 8 : 5, v2 ? 2 : 0)) return {err: 'الرمز غير صحيح. تحقق من كتابته، أو اطلب رمزًا جديدًا من مدير البرنامج.'};
+    const p = v >> 20n, ck = v & 0xFFFFFn, v2 = c.length === 16;
+    const ver = !v2 ? (ck === await check20(p) ? 1 : 0) : ck === await check20(p, 8, 3) ? 3 : ck === await check20(p, 8, 2) ? 2 : 0;
+    if (!ver) return {err: 'الرمز غير صحيح. تحقق من كتابته، أو اطلب رمزًا جديدًا من مدير البرنامج.'};
     const bits = (sh, n) => Number((p >> BigInt(sh)) & ((1n << BigInt(n)) - 1n));
     const from = (m, all) => all.filter((x, i) => m & (1 << i));
-    let gen, exp, acts, tools, grades, role, ext;
+    let gen, exp, acts, tools, grades, role, ext, credit = ver === 3 ? bits(0, 6) * 10 : 0;
     if (v2) { gen = bits(12, 3); exp = bits(15, 7); acts = bits(37, 4); tools = bits(41, 5); grades = bits(46, 12); role = RKEYS[bits(58, 2)];
       const fe = bits(33, 4); ext = {levels: from(bits(22, 3), [1, 2, 3]), units: from(bits(25, 6), ALLU), sems: from(bits(31, 2), [1, 2])}; FEATS.forEach((f, i) => { ext[f[0]] = !!(fe & (1 << i)); }); }
     else { gen = bits(7, 3); exp = bits(10, 7); acts = bits(17, 4); tools = bits(21, 5); grades = bits(26, 12); role = RKEYS[bits(38, 2)]; ext = CDEF(); }
     if (gen < MIN_GEN || REVOKED.includes(c)) return {err: 'أوقف مدير البرنامج هذا الرمز. اطلب رمزًا جديدًا.'};
     if (Date.now() > monthEnd(exp).getTime()) return {err: `انتهت صلاحية هذا الرمز في نهاية ${monthName(exp)}. اطلب رمزًا جديدًا من مدير البرنامج.`};
-    return {code: c, role, exp, perm: Object.assign({grades: ALLG.filter(g => grades & (1 << (g - 1))), tools: TOOLS.filter((t, i) => tools & (1 << i)).map(t => t[0]), key: !!(acts & 1), export: !!(acts & 2), print: !!(acts & 4), edit: !!(acts & 8)}, ext)};
+    return {code: c, ver, role, exp, credit, perm: Object.assign({grades: ALLG.filter(g => grades & (1 << (g - 1))), tools: TOOLS.filter((t, i) => tools & (1 << i)).map(t => t[0]), key: !!(acts & 1), export: !!(acts & 2), print: !!(acts & 4), edit: !!(acts & 8)}, ext)};
   }
   /* ---------- طلب الاشتراك عبر واتساب ----------
      يفتح واتساب برسالة جاهزة إلى رقم المدير. من يدخل بحساب Claude يُحفظ طلبه أيضًا في requests/<id> (kind: 'sub') فيظهر للمدير تلقائيًا؛
@@ -126,15 +132,82 @@
     if (signedIn() && !CODE) { const im = document.createElement('img'); im.alt = ''; im.src = ME.avatarUrl; who.append(im); }
     const n = document.createElement('span'); n.className = 'wn'; n.textContent = CODE ? 'دخول برمز' : ME ? (ME.name || 'مستخدم') : 'وضع محلي'; who.append(n);
     const r = document.createElement('span'); r.className = 'wr'; r.textContent = CODE || ME ? roleLabel : 'دون تحقق من الهوية'; who.append(r);
+    if (CODE) { const c = document.createElement('span'); c.className = 'wr'; c.id = 'crB'; c.hidden = true; who.append(c); crShow(); }
     if (isAdmin) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'إدارة المستخدمين'; b.onclick = openAdm; who.append(b); }
     if (CODE || ME) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'شاشة الدخول'; b.onclick = lock; who.append(b); }
   }
 
+  /* ---------- رصيد التنزيل (نسخة الموقع، رموز الإصدار 3) ----------
+     الرصيد في جدول Google: يُقرأ عند الدخول، وكل تنزيل أو PDF أو نسخ يخصم نقطة (يُسمح فورًا ثم يُرسل الخصم).
+     إن تعذّر الإرسال يُحفظ الخصم في المتصفح ويُرسل لاحقًا. عمود «إيقاف» في الجدول يوقف الرمز فورًا. */
+  let CR = null, crBusy = null;
+  const crOn = () => !!(CODE && CODE.ver === 3 && SITE && CREDIT_URL);
+  async function crCall(a, w) {
+    const u = `${CREDIT_URL}?a=${a}&c=${encodeURIComponent(CODE.code)}${a === 'use' ? '&n=1&w=' + encodeURIComponent(String(w || '').slice(0, 150)) : ''}`;
+    const r = await fetch(u); if (!r.ok) throw new Error('http ' + r.status); return r.json();
+  }
+  function crApply(j) {
+    if (!j || !CODE) return;
+    if (j.stopped) return crStop();
+    if (j.err) { CR = Object.assign(CR || {}, {err: true}); return crShow(); }
+    CR = {ready: true, unl: !!j.unl, left: j.left == null ? null : Math.max(0, +j.left), total: +j.credit || 0};
+    crShow();
+  }
+  function crShow() {
+    const on = crOn(), b = $1('#crB'), g = $1('#gCr');
+    const t = !CODE ? '' : !on ? (!SITE && CODE.credit ? `رصيد هذا الرمز ${crText(CODE.credit)}، ويُستخدم من رابط الموقع: ${SITE_URL}` : '')
+      : CR && CR.ready ? (CR.unl ? '' : `رصيد التنزيل: ${CR.left} من ${CR.total}`) : !CODE.credit ? '' : CR && CR.err ? 'تعذّر التحقق من رصيد التنزيل؛ تحقق من الاتصال بالإنترنت.' : 'رصيد التنزيل: جارٍ التحقق…';
+    if (b) { b.textContent = t.replace(/؛.*$/, ''); b.hidden = !t || !on; }
+    if (g) { g.textContent = t ? t + (on && CR && CR.ready && !CR.unl ? '. كل تنزيل أو طباعة PDF أو نسخ ورقة يخصم نقطة.' : '') : ''; g.hidden = !t; }
+    window.APPX.setNoCred(on && !!CR && CR.ready && !CR.unl && CR.left <= 0);
+  }
+  function crRefresh() {
+    if (!crOn()) return Promise.resolve();
+    if (!crBusy) crBusy = (async () => {
+      try { await crFlush(); crApply(await crCall('bal')); }
+      catch (e) { CR = Object.assign(CR || {ready: false}, {err: true}); crShow(); }
+      finally { crBusy = null; }
+    })();
+    return crBusy;
+  }
+  function crGate(what) {
+    /* رمز بلا حد: لا يُمنع إذا تعذّر الاتصال؛ يُسجَّل الاستخدام لاحقًا */
+    if ((!CR || !CR.ready) && !CODE.credit) { crRefresh(); crSpend(what); return true; }
+    if (!CR || !CR.ready) { crRefresh(); return CR && CR.err ? 'تعذّر الاتصال بخدمة الرصيد. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.' : 'جارٍ التحقق من رصيدك… حاول بعد لحظات.'; }
+    if (!CR.unl && CR.left <= 0) return 'نفد رصيد التنزيل. اطلب رصيدًا جديدًا من زر «اشتراك» في شاشة الدخول.';
+    if (!CR.unl) CR.left--;
+    crShow(); crSpend(what); return true;
+  }
+  async function crSpend(what) {
+    try { const j = await crCall('use', what); if (j.stopped) return crStop(); if (j.ok === false && j.left === 0) { CR.left = 0; crShow(); } else if (j.ok) crApply(j); }
+    catch (e) { const P = LSJ.get('cpend') || []; P.push({c: CODE.code, w: what}); LSJ.set('cpend', P.slice(-100)); }
+  }
+  async function crFlush() {
+    const P = LSJ.get('cpend') || [], mine = P.filter(x => x.c === CODE.code); if (!mine.length) return;
+    LSJ.set('cpend', P.filter(x => x.c !== CODE.code));
+    for (let i = 0; i < mine.length; i++) {
+      try { await crCall('use', mine[i].w + ' (مؤجل)'); }
+      catch (e) { LSJ.set('cpend', (LSJ.get('cpend') || []).concat(mine.slice(i))); throw e; }
+    }
+  }
+  function crStop() {
+    LS.set(''); CODE = null; CR = null; setP(NOPERM()); crInit();
+    if (entered) { entered = false; who.hidden = true; }
+    codeForm('أوقف مدير البرنامج هذا الرمز. تواصل معه، أو اطلب اشتراكًا جديدًا.');
+  }
+  function crInit() {
+    CR = null; crBusy = null; window.APPX.setNoCred(false);
+    if (!CODE) return window.APPX.setCGate(null);
+    if (!SITE && CODE.credit) return window.APPX.setCGate(() => `التنزيل والطباعة والنسخ برمزك متاحة من رابط الموقع: ${SITE_URL}`);
+    if (!crOn()) return window.APPX.setCGate(null);
+    window.APPX.setCGate(crGate); crRefresh();
+  }
+
   function welcome() {
     const sum = isAdmin ? 'كل الصفوف والأدوات، وإدارة المستخدمين.' : `${pText(PERM)}؛ ${PERM.tools.length} من 5 أدوات.`;
-    setGate(`${meHead(roleLabel)}<p>أهلًا بك. صلاحياتك: ${esc(sum)}</p>${CODE ? `<p class="gnote">صلاحية الرمز حتى نهاية ${esc(monthName(CODE.exp))}.</p>` : ''}<button type="button" class="gbtn" id="gEnter">الدخول إلى البرنامج</button>${isAdmin ? '' : SUBBTN}${CODE ? '<button type="button" class="gbtn sec" id="gOut">الخروج من هذا الرمز</button>' : ''}`);
-    $1('#gEnter').onclick = enter; $1('#gEnter').focus(); wireSub(welcome);
-    if (CODE) $1('#gOut').onclick = () => { LS.set(''); CODE = null; setP(NOPERM()); decide(); };
+    setGate(`${meHead(roleLabel)}<p>أهلًا بك. صلاحياتك: ${esc(sum)}</p>${CODE ? `<p class="gnote">صلاحية الرمز حتى نهاية ${esc(monthName(CODE.exp))}.</p>` : ''}${CODE && (crOn() || (!SITE && CODE.credit)) ? '<p class="gnote" id="gCr"></p>' : ''}<button type="button" class="gbtn" id="gEnter">الدخول إلى البرنامج</button>${isAdmin ? '' : SUBBTN}${CODE ? '<button type="button" class="gbtn sec" id="gOut">الخروج من هذا الرمز</button>' : ''}`);
+    $1('#gEnter').onclick = enter; $1('#gEnter').focus(); wireSub(welcome); crShow();
+    if (CODE) $1('#gOut').onclick = () => { LS.set(''); CODE = null; crInit(); setP(NOPERM()); decide(); };
   }
 
   /* زر «اشتراك» في شاشات الدخول، ونافذة طلب الاشتراك */
@@ -198,7 +271,7 @@ ${signedIn() ? '<button type="button" class="gbtn sec" id="gBack">طلب صلا�
       useCode(r); LS.set(r.code); welcome();
     };
   }
-  function useCode(r) { CODE = r; setP(r.perm); roleLabel = roleName(r.role) + ' (برمز)'; }
+  function useCode(r) { CODE = r; setP(r.perm); roleLabel = roleName(r.role) + ' (برمز)'; crInit(); }
 
   /* المستخدم بحساب Claude غير المفعّل: طلب صلاحية */
   async function askAccess(note) {
@@ -230,7 +303,7 @@ ${signedIn() ? '<button type="button" class="gbtn sec" id="gBack">طلب صلا�
   /* يقرر شاشة الدخول المناسبة: حساب مفعّل، ثم رمز محفوظ، ثم طلب صلاحية أو إدخال رمز */
   let MINE = null;
   async function decide() {
-    if (MINE && MINE.active !== false) { CODE = null; setP(permOf(MINE)); roleLabel = roleName(MINE.role); if (entered) { render(); showWho(); } else if (!inSub) welcome(); return; }
+    if (MINE && MINE.active !== false) { if (CODE) { CODE = null; crInit(); } setP(permOf(MINE)); roleLabel = roleName(MINE.role); if (entered) { render(); showWho(); } else if (!inSub) welcome(); return; }
     if (MINE && MINE.active === false) { setP(NOPERM()); entered = false; who.hidden = true; setGate(`${meHead('حساب موقوف')}<p class="gerr">أوقف مدير البرنامج حسابك مؤقتًا.</p><p class="gnote">تواصل معه لإعادة تفعيله.</p>`); return; }
     const saved = LS.get();
     if (saved) { const r = await readCode(saved); if (!r.err) { useCode(r); if (entered) { render(); showWho(); } else welcome(); return; } LS.set(''); CODE = null; setP(NOPERM()); if (entered) { entered = false; who.hidden = true; } return codeForm(r.err); }
@@ -270,13 +343,13 @@ ${(q => `<fieldset><legend>الفصول الدراسية</legend><div class="gch
   }
   const now = new Date(), curM = monthIdx(now.getFullYear(), now.getMonth() + 1);
   const expOpts = () => { const o = [[monthIdx(2027, 1), 'نهاية الفصل الدراسي الأول (يناير 2027)'], [monthIdx(2027, 6), 'نهاية العام الدراسي (يونيو 2027)'], [curM, 'نهاية الشهر الحالي'], [curM + 1, 'نهاية الشهر القادم']]; return o.filter(([m]) => m >= curM).map(([m, n], i) => `<option value="${m}"${i === 1 ? ' selected' : ''}>${n}</option>`).join(''); };
-  const invite = (c, d) => `السلام عليكم،\nهذا رابط «مولّد أدوات التقويم» لمادة تقنية المعلومات:\n${SITE_URL || LINK}\nافتح الرابط، ثم أدخل رمز الدخول: ${fmt(c)}\n(الدور: ${roleName(d.role)} — ${pText(d)} — صالح حتى نهاية ${monthName(d.exp)})`;
+  const invite = (c, d) => `السلام عليكم،\nهذا رابط «مولّد أدوات التقويم» لمادة تقنية المعلومات:\n${SITE_URL || LINK}\nافتح الرابط، ثم أدخل رمز الدخول: ${fmt(c)}\n(الدور: ${roleName(d.role)} — ${pText(d)} — صالح حتى نهاية ${monthName(d.exp)}${d.credit ? ` — رصيد التنزيل: ${crText(d.credit)}` : ''})`;
   function codeRows() {
     const L = Object.entries(CODES).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at)));
     if (!L.length) return '<p class="admnote">لم تُنشئ رموزًا بعد.</p>';
     return L.map(([c, d]) => { const ex = curM > d.exp, off = d.revoked === true, live = REVOKED.includes(c);
       const st = live ? ['off', 'موقوف'] : off ? ['off', 'موقوف — يسري بعد تحديث البرنامج'] : ex ? ['off', 'منتهي'] : ['on', 'فعّال'];
-      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(pText(d))} — حتى نهاية ${esc(monthName(d.exp))}</div></div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
+      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(pText(d))} — حتى نهاية ${esc(monthName(d.exp))}${d.credit ? ` — رصيد ${esc(crText(+d.credit))}` : ''}</div></div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
 <button type="button" class="b" data-a="ccopy" data-c="${esc(c)}">نسخ رسالة الدعوة</button>${off || live ? '' : `<button type="button" class="b dng" data-a="crev" data-c="${esc(c)}">إيقاف</button>`}<button type="button" class="b" data-a="cdel" data-c="${esc(c)}">حذف من السجل</button></div></div>`; }).join('');
   }
 
@@ -311,9 +384,11 @@ ${admMsg ? `<p class="gerr" role="alert">${esc(admMsg)}</p>` : ''}
 <h3 style="margin-top:14px">الطلبات</h3>${subRows(nm)}</div>
 <div class="admbox"><h3>رموز الدخول للمعلمين دون حساب Claude</h3>
 <p class="admnote">أنشئ رمزًا لكل مدرسة أو مجموعة أو معلم، ثم أرسل رسالة الدعوة. يفتح المعلم الرابط ويكتب الرمز فقط. لكي يفتح المعلمون الرابط دون حساب، اختر «Anyone with the link» من زر المشاركة في Claude.</p>
+${!CREDIT_URL ? '<p class="gerr">خدمة الأرصدة لم تُربط بعد: يُحفظ الرصيد في الرمز، لكنه لا يُخصم حتى ربط جدول الأرصدة.</p>' : `<p class="admnote">رصيد كل رمز يُتابَع في ${SHEET_URL ? `<a href="${esc(SHEET_URL)}" target="_blank" rel="noopener">جدول الأرصدة</a>` : 'جدول الأرصدة في Google'}: لشحن رمز عدّل عمود «الرصيد»، ولإيقافه فورًا في رابط الموقع ضع علامة في عمود «إيقاف». يظهر الرمز في الجدول عند أول دخول به.</p>`}
 <div class="ued" data-new="1">${PRE ? `<p class="gok">النموذج معبأ من طلب اشتراك ${esc(PRE.label)}. راجع الصلاحيات ثم اضغط «إنشاء الرمز». <button type="button" class="b" data-a="sclear">إلغاء التعبئة</button></p>` : ''}<label style="display:block;font-weight:700;margin-bottom:4px" for="cLab">وصف الرمز (لسجلك فقط)</label><input type="text" id="cLab" maxlength="80" placeholder="مثال: معلمو مدرسة النور — الحلقة الثانية" value="${PRE ? esc(PRE.label) : ''}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c8cfdc;border-radius:8px;font:inherit;margin-bottom:10px">
 ${permFields(preset('teacher', PRE ? PRE.grades : []))}
 <fieldset><legend>صلاحية الرمز حتى</legend><select name="exp" aria-label="مدة صلاحية الرمز">${expOpts()}</select></fieldset>
+<fieldset><legend>رصيد التنزيل (الاشتراك)</legend><select name="credit" aria-label="رصيد التنزيل">${[0, ...CREDITS].map(n => `<option value="${n}"${n === 50 ? ' selected' : ''}>${n ? n + ' تنزيلًا' : 'بلا حد'}</option>`).join('')}</select> <span class="admnote">كل تنزيل أو طباعة PDF أو نسخ ورقة يخصم نقطة. يُحسب في رابط الموقع.</span></fieldset>
 <div class="uact"><button type="button" class="b pri" data-a="cnew">إنشاء الرمز</button></div>
 ${NEWC ? `<div style="margin-top:12px;padding:12px;border:2px dashed #1d3fd6;border-radius:10px;background:#fff"><div class="admnote">الرمز الجديد:</div><div dir="ltr" style="font-size:24px;font-weight:700;letter-spacing:.15em;text-align:center;margin:6px 0">${esc(fmt(NEWC.c))}</div><textarea readonly rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #c8cfdc;border-radius:8px" aria-label="رسالة الدعوة">${esc(invite(NEWC.c, NEWC.d))}</textarea><div class="uact"><button type="button" class="b pri" data-a="ccopy" data-c="${esc(NEWC.c)}">نسخ رسالة الدعوة</button></div></div>` : ''}</div>
 <h3 style="margin-top:14px">الرموز المُنشأة (${Object.keys(CODES).length})</h3>${codeRows()}
@@ -370,11 +445,11 @@ ${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الك
     if (a === 'rej') { try { await db.doc('requests/' + id).delete(); } catch (err) { admMsg = 'تعذّر رفض الطلب.'; } return renderAdm(); }
     if (a === 'add') { b.disabled = true; if (await put(id, preset('teacher', []))) { OPEN = id; HITS = []; lastQ = ''; } return renderAdm(); }
     if (a === 'cnew') {
-      const box = b.closest('.ued'), d = readEd(box); d.exp = +box.querySelector('select[name=exp]').value; d.label = $1('#cLab').value.trim().slice(0, 80);
+      const box = b.closest('.ued'), d = readEd(box); d.exp = +box.querySelector('select[name=exp]').value; d.credit = +box.querySelector('select[name=credit]').value || 0; d.label = $1('#cLab').value.trim().slice(0, 80);
       if (!d.grades.length || !d.tools.length) { admMsg = 'اختر صفًا واحدًا وأداة واحدة على الأقل للرمز.'; return renderAdm(); }
       b.disabled = true; let code = await makeCode(d);
       for (let i = 0; i < 40 && CODES[code]; i++) code = await makeCode(d); /* رمز جديد لا يكرر رمزًا في السجل */
-      const rec = Object.assign({label: d.label, role: d.role, grades: d.grades, tools: d.tools, key: d.key, export: d.export, print: d.print, edit: d.edit, exp: d.exp}, cons(d), {revoked: false, by: ME.id, at: new Date().toISOString()});
+      const rec = Object.assign({label: d.label, role: d.role, grades: d.grades, tools: d.tools, key: d.key, export: d.export, print: d.print, edit: d.edit, exp: d.exp}, cons(d), {credit: d.credit, revoked: false, by: ME.id, at: new Date().toISOString()});
       try {
         await db.doc('codes/' + code).set(rec); admMsg = ''; NEWC = {c: code, d: rec};
         if (PRE && SUBL().some(x => x[0] === PRE.sub)) { try { await db.doc(PRE.sub).update({status: 'done', newCode: code}); } catch (err) { /* يبقى الطلب جديدًا */ } }
