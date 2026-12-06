@@ -6,7 +6,7 @@
    المدير: مالك الأداة ومن يملك مستوى «محرر» في المشاركة.
    ملاحظة: إخفاء الأدوات والصفوف يتم في واجهة الصفحة؛ الحد الفعلي هو من يصله رابط الأداة. */
 (function () {
-  const {ALLG, esc, render} = window.APPX;
+  const {ALLG, ALLU, esc, render} = window.APPX;
   let PERM = window.APPX.perm();
   const setP = p => { PERM = p; window.APPX.setPerm(p); };
   const $1 = s => document.querySelector(s);
@@ -22,13 +22,27 @@
     trainee: {n: 'معلم متدرب / زائر', d: 'يستعرض الأدوات في الصفوف المحددة فقط: دون نماذج الإجابة، ودون تنزيل أو طباعة أو نسخ أو تعديل.', all: false, key: false, export: false, print: false, edit: false}
   };
   const RKEYS = ['sup', 'senior', 'teacher', 'trainee'];
-  const NOPERM = () => ({grades: [], tools: [], key: false, export: false, print: false, edit: false});
-  const FULL = () => ({grades: ALLG.slice(), tools: TOOLS.map(t => t[0]), key: true, export: true, print: true, edit: true});
+  /* قيود المحتوى: الفصول، والوحدات (رقم الوحدة في كتاب كل صف وفصل)، ومستويات الصعوبة، وميزات إضافية. غيابها في سجل قديم = مسموح كلها */
+  const SEMS = [[1, 'الفصل الأول'], [2, 'الفصل الثاني']], LEVELS = [[1, 'سهل'], [2, 'متوسط'], [3, 'صعب']];
+  const FEATS = [['rand', 'الاختيار العشوائي للأسئلة'], ['shuf', 'خلط ترتيب الأسئلة والبدائل'], ['spec', 'جدول المواصفات وخريطة المهارات'], ['rec', 'كشوف رصد الدرجات']];
+  const CDEF = () => ({sems: [1, 2], units: ALLU.slice(), levels: [1, 2, 3], rand: true, shuf: true, spec: true, rec: true});
+  const NOPERM = () => ({grades: [], tools: [], key: false, export: false, print: false, edit: false, sems: [], units: [], levels: [], rand: false, shuf: false, spec: false, rec: false});
+  const FULL = () => Object.assign({grades: ALLG.slice(), tools: TOOLS.map(t => t[0]), key: true, export: true, print: true, edit: true}, CDEF());
   const clean = g => [...new Set((Array.isArray(g) ? g : []).map(Number).filter(x => ALLG.includes(x)))].sort((a, b) => a - b);
-  const preset = (r, grades) => { const R = ROLES[r] || ROLES.teacher; return {role: r in ROLES ? r : 'teacher', grades: R.all ? ALLG.slice() : clean(grades), tools: TOOLS.map(t => t[0]), key: R.key, export: R.export, print: R.print, edit: R.edit, active: true}; };
-  const permOf = d => ({grades: clean(d.grades), tools: (Array.isArray(d.tools) ? d.tools : []).filter(t => TOOLS.some(x => x[0] === t)), key: d.key === true, export: d.export === true, print: d.print === true, edit: d.edit === true});
+  const cleanIn = (a, all) => Array.isArray(a) ? [...new Set(a.map(Number).filter(x => all.includes(x)))].sort((x, y) => x - y) : all.slice();
+  const cons = d => ({sems: cleanIn(d.sems, [1, 2]), units: cleanIn(d.units, ALLU), levels: cleanIn(d.levels, [1, 2, 3]), rand: d.rand !== false, shuf: d.shuf !== false, spec: d.spec !== false, rec: d.rec !== false});
+  const preset = (r, grades) => { const R = ROLES[r] || ROLES.teacher; return Object.assign({role: r in ROLES ? r : 'teacher', grades: R.all ? ALLG.slice() : clean(grades), tools: TOOLS.map(t => t[0]), key: R.key, export: R.export, print: R.print, edit: R.edit, active: true}, CDEF()); };
+  const permOf = d => Object.assign({grades: clean(d.grades), tools: (Array.isArray(d.tools) ? d.tools : []).filter(t => TOOLS.some(x => x[0] === t)), key: d.key === true, export: d.export === true, print: d.print === true, edit: d.edit === true}, cons(d));
+  /* وصف مختصر لقيود المحتوى، يظهر للمستخدم في شاشة الترحيب وللمدير في القوائم */
+  const rText = d => { const p = cons(d), r = [];
+    if (p.sems.length < 2) r.push(p.sems.length ? SEMS[p.sems[0] - 1][1] + ' فقط' : 'لا فصول');
+    if (p.units.length < ALLU.length) r.push(p.units.length ? (p.units.length === 1 ? 'الوحدة ' : 'الوحدات ') + p.units.join('، ') : 'لا وحدات');
+    if (p.levels.length < 3) r.push(p.levels.length ? 'المستوى: ' + p.levels.map(l => LEVELS[l - 1][1]).join('، ') : 'لا مستويات');
+    const off = FEATS.filter(f => !p[f[0]]).map(f => f[1]); if (off.length) r.push('دون: ' + off.join('، '));
+    return r.join('؛ '); };
   const roleName = r => (ROLES[r] || {n: 'مخصّص'}).n;
   const gText = g => !g.length ? 'لا صفوف' : g.length === 12 ? 'كل الصفوف' : 'الصفوف: ' + g.join('، ');
+  const pText = d => [gText(clean(d.grades)), rText(d)].filter(Boolean).join('؛ ');
   const dt = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('ar-OM', {day: 'numeric', month: 'long'}); };
 
   /* ---------- رموز الدخول ----------
@@ -42,35 +56,41 @@
   const monthEnd = i => new Date(2026 + Math.floor(i / 12), i % 12 + 1, 0, 23, 59, 59);
   const monthName = i => monthEnd(i).toLocaleDateString('ar-OM', {month: 'long', year: 'numeric'});
   let hkey = null;
-  async function check20(payload) {
+  /* الإصدار 1: 12 خانة (40 بتًا للصلاحيات). الإصدار 2: 16 خانة (60 بتًا) تضيف الفصول والوحدات والمستويات والميزات */
+  async function check20(payload, nb = 5, ver = 0) {
     if (!hkey) hkey = await crypto.subtle.importKey('raw', new Uint8Array(CKEY.match(/../g).map(h => parseInt(h, 16))), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
-    const bytes = new Uint8Array(5); let p = payload; for (let i = 4; i >= 0; i--) { bytes[i] = Number(p & 255n); p >>= 8n; }
+    const off = ver ? 1 : 0, bytes = new Uint8Array(nb + off); if (ver) bytes[0] = ver;
+    let p = payload; for (let i = nb - 1; i >= 0; i--) { bytes[i + off] = Number(p & 255n); p >>= 8n; }
     const s = new Uint8Array(await crypto.subtle.sign('HMAC', hkey, bytes));
     return (BigInt(s[0]) << 12n) | (BigInt(s[1]) << 4n) | BigInt(s[2] >> 4);
   }
+  const mask = (vals, all) => all.reduce((m, x, i) => m | (vals.includes(x) ? 1 << i : 0), 0);
   async function makeCode(c) {
-    let p = BigInt(RKEYS.indexOf(c.role) & 3);
-    p = (p << 12n) | BigInt(clean(c.grades).reduce((m, g) => m | (1 << (g - 1)), 0));
-    p = (p << 5n) | BigInt(TOOLS.reduce((m, t, i) => m | (c.tools.includes(t[0]) ? 1 << i : 0), 0));
-    p = (p << 4n) | BigInt(ACTS.reduce((m, a, i) => m | (c[a[0]] ? 1 << i : 0), 0));
-    p = (p << 7n) | BigInt(c.exp & 127);
-    p = (p << 3n) | BigInt(GEN & 7);
-    p = (p << 7n) | BigInt(Math.floor(Math.random() * 128));
-    let v = (p << 20n) | await check20(p), out = '';
-    for (let i = 0; i < 12; i++) { out = B32[Number(v & 31n)] + out; v >>= 5n; }
+    const k = cons(c); let p = 0n;
+    const put = (v, n) => { p = (p << BigInt(n)) | BigInt(v & ((1 << n) - 1)); };
+    put(RKEYS.indexOf(c.role), 2); put(mask(clean(c.grades), ALLG), 12); put(mask(c.tools, TOOLS.map(t => t[0])), 5);
+    put(ACTS.reduce((m, a, i) => m | (c[a[0]] ? 1 << i : 0), 0), 4); put(FEATS.reduce((m, f, i) => m | (k[f[0]] ? 1 << i : 0), 0), 4);
+    put(mask(k.sems, [1, 2]), 2); put(mask(k.units, ALLU), 6); put(mask(k.levels, [1, 2, 3]), 3);
+    put(c.exp, 7); put(GEN, 3); put(crypto.getRandomValues(new Uint16Array(1))[0], 12);
+    let v = (p << 20n) | await check20(p, 8, 2), out = '';
+    for (let i = 0; i < 16; i++) { out = B32[Number(v & 31n)] + out; v >>= 5n; }
     return out;
   }
   async function readCode(s) {
     const c = norm(s);
-    if (c.length !== 12 || [...c].some(ch => !B32.includes(ch))) return {err: 'الرمز يتكون من 12 خانة (أرقام وحروف إنجليزية). تحقق من كتابته.'};
+    if ((c.length !== 12 && c.length !== 16) || [...c].some(ch => !B32.includes(ch))) return {err: 'الرمز يتكون من 16 خانة (أرقام وحروف إنجليزية)، أو 12 خانة في الرموز القديمة. تحقق من كتابته.'};
     let v = 0n; for (const ch of c) v = (v << 5n) | BigInt(B32.indexOf(ch));
-    const p = v >> 20n;
-    if ((v & 0xFFFFFn) !== await check20(p)) return {err: 'الرمز غير صحيح. تحقق من كتابته، أو اطلب رمزًا جديدًا من مدير البرنامج.'};
+    const p = v >> 20n, v2 = c.length === 16;
+    if ((v & 0xFFFFFn) !== await check20(p, v2 ? 8 : 5, v2 ? 2 : 0)) return {err: 'الرمز غير صحيح. تحقق من كتابته، أو اطلب رمزًا جديدًا من مدير البرنامج.'};
     const bits = (sh, n) => Number((p >> BigInt(sh)) & ((1n << BigInt(n)) - 1n));
-    const gen = bits(7, 3), exp = bits(10, 7), acts = bits(17, 4), tools = bits(21, 5), grades = bits(26, 12), role = RKEYS[bits(38, 2)];
+    const from = (m, all) => all.filter((x, i) => m & (1 << i));
+    let gen, exp, acts, tools, grades, role, ext;
+    if (v2) { gen = bits(12, 3); exp = bits(15, 7); acts = bits(37, 4); tools = bits(41, 5); grades = bits(46, 12); role = RKEYS[bits(58, 2)];
+      const fe = bits(33, 4); ext = {levels: from(bits(22, 3), [1, 2, 3]), units: from(bits(25, 6), ALLU), sems: from(bits(31, 2), [1, 2])}; FEATS.forEach((f, i) => { ext[f[0]] = !!(fe & (1 << i)); }); }
+    else { gen = bits(7, 3); exp = bits(10, 7); acts = bits(17, 4); tools = bits(21, 5); grades = bits(26, 12); role = RKEYS[bits(38, 2)]; ext = CDEF(); }
     if (gen < MIN_GEN || REVOKED.includes(c)) return {err: 'أوقف مدير البرنامج هذا الرمز. اطلب رمزًا جديدًا.'};
     if (Date.now() > monthEnd(exp).getTime()) return {err: `انتهت صلاحية هذا الرمز في نهاية ${monthName(exp)}. اطلب رمزًا جديدًا من مدير البرنامج.`};
-    return {code: c, role, exp, perm: {grades: ALLG.filter(g => grades & (1 << (g - 1))), tools: TOOLS.filter((t, i) => tools & (1 << i)).map(t => t[0]), key: !!(acts & 1), export: !!(acts & 2), print: !!(acts & 4), edit: !!(acts & 8)}};
+    return {code: c, role, exp, perm: Object.assign({grades: ALLG.filter(g => grades & (1 << (g - 1))), tools: TOOLS.filter((t, i) => tools & (1 << i)).map(t => t[0]), key: !!(acts & 1), export: !!(acts & 2), print: !!(acts & 4), edit: !!(acts & 8)}, ext)};
   }
   /* ---------- طلب الاشتراك عبر واتساب ----------
      يفتح واتساب برسالة جاهزة إلى رقم المدير. من يدخل بحساب Claude يُحفظ طلبه أيضًا في requests/<id> (kind: 'sub') فيظهر للمدير تلقائيًا؛
@@ -111,7 +131,7 @@
   }
 
   function welcome() {
-    const sum = isAdmin ? 'كل الصفوف والأدوات، وإدارة المستخدمين.' : `${gText(PERM.grades)}؛ ${PERM.tools.length} من 5 أدوات.`;
+    const sum = isAdmin ? 'كل الصفوف والأدوات، وإدارة المستخدمين.' : `${pText(PERM)}؛ ${PERM.tools.length} من 5 أدوات.`;
     setGate(`${meHead(roleLabel)}<p>أهلًا بك. صلاحياتك: ${esc(sum)}</p>${CODE ? `<p class="gnote">صلاحية الرمز حتى نهاية ${esc(monthName(CODE.exp))}.</p>` : ''}<button type="button" class="gbtn" id="gEnter">الدخول إلى البرنامج</button>${isAdmin ? '' : SUBBTN}${CODE ? '<button type="button" class="gbtn sec" id="gOut">الخروج من هذا الرمز</button>' : ''}`);
     $1('#gEnter').onclick = enter; $1('#gEnter').focus(); wireSub(welcome);
     if (CODE) $1('#gOut').onclick = () => { LS.set(''); CODE = null; setP(NOPERM()); decide(); };
@@ -165,7 +185,7 @@ ${last ? `<p class="gnote">آخر طلب أعددته: رقم <bdi dir="ltr">${e
   /* نموذج رمز الدخول */
   function codeForm(note, intro) {
     setGate(`${intro || '<p>أدخل رمز الدخول الذي أرسله لك مدير البرنامج:</p>'}
-<form class="gform" id="gCode"><label for="gC">رمز الدخول</label><input type="text" id="gC" dir="ltr" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" style="text-align:center;letter-spacing:.12em;font-size:18px">
+<form class="gform" id="gCode"><label for="gC">رمز الدخول</label><input type="text" id="gC" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" style="text-align:center;letter-spacing:.12em;font-size:18px">
 <button type="submit" class="gbtn">دخول</button></form>${note ? `<p class="gerr" role="alert">${esc(note)}</p>` : ''}<p class="gnote" style="text-align:center">ليس لديك رمز؟ اطلب اشتراكًا:</p>${SUBBTN}
 ${signedIn() ? '<button type="button" class="gbtn sec" id="gBack">طلب صلاحية لحسابي بدل الرمز</button>' : SITE ? '' : '<p class="gnote">لديك حساب في Claude؟ سجّل الدخول ثم افتح الرابط مرة أخرى، وسيتعرف البرنامج إليك دون رمز.</p>'}`);
     $1('#gC').focus(); wireSub(() => codeForm(note, intro));
@@ -237,7 +257,11 @@ ${signedIn() ? '<button type="button" class="gbtn sec" id="gBack">طلب صلا�
   const permFields = p => `<fieldset><legend>الدور</legend><select name="role" aria-label="الدور">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}"${k === p.role ? ' selected' : ''}>${r.n}</option>`).join('')}</select> <span class="admnote" data-rd>${esc((ROLES[p.role] || ROLES.teacher).d)}</span></fieldset>
 <fieldset><legend>الصفوف المسموحة</legend><div class="gchk">${ALLG.map(g => chk('g', g, clean(p.grades).includes(g), g)).join('')}<button type="button" class="b" data-a="gall">الكل</button><button type="button" class="b" data-a="gnone">لا شيء</button></div></fieldset>
 <fieldset><legend>أدوات التقويم</legend><div class="gchk">${TOOLS.map(([k, n]) => chk('t', k, (p.tools || []).includes(k), n)).join('')}</div></fieldset>
-<fieldset><legend>الإجراءات</legend><div class="gchk">${ACTS.map(([k, n]) => chk('x', k, p[k] === true, n)).join('')}</div></fieldset>`;
+<fieldset><legend>الإجراءات</legend><div class="gchk">${ACTS.map(([k, n]) => chk('x', k, p[k] === true, n)).join('')}</div></fieldset>
+${(q => `<fieldset><legend>الفصول الدراسية</legend><div class="gchk">${SEMS.map(([k, n]) => chk('s', k, q.sems.includes(k), n)).join('')}</div></fieldset>
+<fieldset><legend>الوحدات المسموحة</legend><div class="gchk">${ALLU.map(u => chk('u', u, q.units.includes(u), 'الوحدة ' + u)).join('')}</div><span class="admnote">رقم الوحدة في كتاب كل صف وفصل؛ يُطبَّق على كل الصفوف المسموحة.</span></fieldset>
+<fieldset><legend>مستويات صعوبة الأسئلة والأنشطة والمشاريع</legend><div class="gchk">${LEVELS.map(([k, n]) => chk('l', k, q.levels.includes(k), n)).join('')}</div></fieldset>
+<fieldset><legend>ميزات إضافية</legend><div class="gchk">${FEATS.map(([k, n]) => chk('f', k, q[k], n)).join('')}</div></fieldset>`)(cons(p))}`;
   function editor(id, d) {
     const p = Object.assign(preset(d.role || 'teacher', d.grades), d);
     return `<div class="ued" data-u="${esc(id)}">${permFields(p)}
@@ -246,13 +270,13 @@ ${signedIn() ? '<button type="button" class="gbtn sec" id="gBack">طلب صلا�
   }
   const now = new Date(), curM = monthIdx(now.getFullYear(), now.getMonth() + 1);
   const expOpts = () => { const o = [[monthIdx(2027, 1), 'نهاية الفصل الدراسي الأول (يناير 2027)'], [monthIdx(2027, 6), 'نهاية العام الدراسي (يونيو 2027)'], [curM, 'نهاية الشهر الحالي'], [curM + 1, 'نهاية الشهر القادم']]; return o.filter(([m]) => m >= curM).map(([m, n], i) => `<option value="${m}"${i === 1 ? ' selected' : ''}>${n}</option>`).join(''); };
-  const invite = (c, d) => `السلام عليكم،\nهذا رابط «مولّد أدوات التقويم» لمادة تقنية المعلومات:\n${SITE_URL || LINK}\nافتح الرابط، ثم أدخل رمز الدخول: ${fmt(c)}\n(الدور: ${roleName(d.role)} — ${gText(clean(d.grades))} — صالح حتى نهاية ${monthName(d.exp)})`;
+  const invite = (c, d) => `السلام عليكم،\nهذا رابط «مولّد أدوات التقويم» لمادة تقنية المعلومات:\n${SITE_URL || LINK}\nافتح الرابط، ثم أدخل رمز الدخول: ${fmt(c)}\n(الدور: ${roleName(d.role)} — ${pText(d)} — صالح حتى نهاية ${monthName(d.exp)})`;
   function codeRows() {
     const L = Object.entries(CODES).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at)));
     if (!L.length) return '<p class="admnote">لم تُنشئ رموزًا بعد.</p>';
     return L.map(([c, d]) => { const ex = curM > d.exp, off = d.revoked === true, live = REVOKED.includes(c);
       const st = live ? ['off', 'موقوف'] : off ? ['off', 'موقوف — يسري بعد تحديث البرنامج'] : ex ? ['off', 'منتهي'] : ['on', 'فعّال'];
-      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(gText(clean(d.grades)))} — حتى نهاية ${esc(monthName(d.exp))}</div></div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
+      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(pText(d))} — حتى نهاية ${esc(monthName(d.exp))}</div></div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
 <button type="button" class="b" data-a="ccopy" data-c="${esc(c)}">نسخ رسالة الدعوة</button>${off || live ? '' : `<button type="button" class="b dng" data-a="crev" data-c="${esc(c)}">إيقاف</button>`}<button type="button" class="b" data-a="cdel" data-c="${esc(c)}">حذف من السجل</button></div></div>`; }).join('');
   }
 
@@ -296,7 +320,7 @@ ${NEWC ? `<div style="margin-top:12px;padding:12px;border:2px dashed #1d3fd6;bor
 ${anyRev ? '<p class="gerr">لإيقاف الرموز المعلَّمة «يسري بعد تحديث البرنامج» فعليًا، اطلب من Claude في المحادثة: «حدّث قائمة الرموز الموقوفة». حتى ذلك الحين تبقى تعمل حتى تاريخ انتهائها.</p>' : ''}</div>
 <div class="admbox"><h3>طلبات الانضمام بحساب Claude (${rq.length})</h3>${rq.length ? rq.map(([id, d]) => `<div class="urow"><div class="uhd"><img alt="" src="${esc(av(id))}"><div><div class="un">${esc(nm(id))}</div><div class="ur">${esc(gText(clean(d.grades)))}${d.school ? ' — ' + esc(String(d.school).slice(0, 80)) : ''}${d.at ? ' — ' + esc(dt(d.at)) : ''}</div>${d.note ? `<div class="ur">ملاحظة: ${esc(String(d.note).slice(0, 300))}</div>` : ''}</div><span class="sp"></span>
 <select data-rr="${esc(id)}" aria-label="الدور عند القبول">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}"${k === 'teacher' ? ' selected' : ''}>${r.n}</option>`).join('')}</select><button type="button" class="b pri" data-a="acc" data-u="${esc(id)}">قبول</button><button type="button" class="b dng" data-a="rej" data-u="${esc(id)}">رفض</button></div></div>`).join('') : '<p class="admnote">لا توجد طلبات جديدة. يظهر هنا طلب كل معلم يفتح البرنامج بحساب Claude غير مفعّل.</p>'}</div>
-<div class="admbox"><h3>المستخدمون بحساب Claude (${us.length})</h3>${us.length ? us.map(([id, d]) => { const p = permOf(d); return `<div class="urow"><div class="uhd"><img alt="" src="${esc(av(id))}"><div><div class="un">${esc(nm(id))}</div><div class="ur">${esc(roleName(d.role))} — ${esc(gText(p.grades))} — ${p.tools.length} من 5 أدوات</div></div><span class="sp"></span><span class="pill2 ${d.active === false ? 'off' : 'on'}">${d.active === false ? 'موقوف' : 'مفعّل'}</span><button type="button" class="b" data-a="open" data-u="${esc(id)}" aria-expanded="${OPEN === id}">${OPEN === id ? 'إخفاء' : 'تعديل الصلاحيات'}</button></div>${OPEN === id ? editor(id, d) : ''}</div>`; }).join('') : '<p class="admnote">لم تُضف مستخدمين بحساب Claude بعد.</p>'}
+<div class="admbox"><h3>المستخدمون بحساب Claude (${us.length})</h3>${us.length ? us.map(([id, d]) => { const p = permOf(d); return `<div class="urow"><div class="uhd"><img alt="" src="${esc(av(id))}"><div><div class="un">${esc(nm(id))}</div><div class="ur">${esc(roleName(d.role))} — ${esc(pText(p))} — ${p.tools.length} من 5 أدوات</div></div><span class="sp"></span><span class="pill2 ${d.active === false ? 'off' : 'on'}">${d.active === false ? 'موقوف' : 'مفعّل'}</span><button type="button" class="b" data-a="open" data-u="${esc(id)}" aria-expanded="${OPEN === id}">${OPEN === id ? 'إخفاء' : 'تعديل الصلاحيات'}</button></div>${OPEN === id ? editor(id, d) : ''}</div>`; }).join('') : '<p class="admnote">لم تُضف مستخدمين بحساب Claude بعد.</p>'}
 <h3 style="margin-top:14px">إضافة مستخدم بحساب Claude</h3><div class="srch"><input type="search" id="aQ" placeholder="ابحث باسم المعلم أو بريده في مؤسستك" aria-label="البحث عن مستخدم"></div><div id="aHits">${hitsHTML()}</div></div>
 <div class="admbox"><h3>الأدوار وصلاحياتها الافتراضية</h3><div style="overflow-x:auto"><table class="rmx"><thead><tr><th>الدور</th><th>الصفوف</th><th>الأدوات</th>${ACTS.map(a => `<th>${a[1]}</th>`).join('')}<th>إدارة المستخدمين</th></tr></thead><tbody>
 <tr><td><b>مدير</b> (المالك والمحررون)</td><td>الكل</td><td>الكل</td>${ACTS.map(() => '<td>✓</td>').join('')}<td>✓</td></tr>
@@ -313,7 +337,9 @@ ${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الك
   function readEd(box) {
     const v = n => [...box.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
     const x = v('x');
-    return {role: box.querySelector('select[name=role]').value, grades: clean(v('g')), tools: v('t'), key: x.includes('key'), export: x.includes('export'), print: x.includes('print'), edit: x.includes('edit'), active: v('active').length > 0};
+    const f = v('f');
+    return {role: box.querySelector('select[name=role]').value, grades: clean(v('g')), tools: v('t'), key: x.includes('key'), export: x.includes('export'), print: x.includes('print'), edit: x.includes('edit'), active: v('active').length > 0,
+      sems: cleanIn(v('s'), [1, 2]), units: cleanIn(v('u'), ALLU), levels: cleanIn(v('l'), [1, 2, 3]), rand: f.includes('rand'), shuf: f.includes('shuf'), spec: f.includes('spec'), rec: f.includes('rec')};
   }
   const failMsg = e => e && e.code === 'invalid_argument' ? 'لم يُحفظ التغيير: إدارة المستخدمين تحتاج إلى مستوى «محرر» أو «مالك».' : 'تعذّر الحفظ الآن، حاول مرة أخرى.';
   async function put(id, body) {
@@ -348,7 +374,7 @@ ${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الك
       if (!d.grades.length || !d.tools.length) { admMsg = 'اختر صفًا واحدًا وأداة واحدة على الأقل للرمز.'; return renderAdm(); }
       b.disabled = true; let code = await makeCode(d);
       for (let i = 0; i < 40 && CODES[code]; i++) code = await makeCode(d); /* رمز جديد لا يكرر رمزًا في السجل */
-      const rec = {label: d.label, role: d.role, grades: d.grades, tools: d.tools, key: d.key, export: d.export, print: d.print, edit: d.edit, exp: d.exp, revoked: false, by: ME.id, at: new Date().toISOString()};
+      const rec = Object.assign({label: d.label, role: d.role, grades: d.grades, tools: d.tools, key: d.key, export: d.export, print: d.print, edit: d.edit, exp: d.exp}, cons(d), {revoked: false, by: ME.id, at: new Date().toISOString()});
       try {
         await db.doc('codes/' + code).set(rec); admMsg = ''; NEWC = {c: code, d: rec};
         if (PRE && SUBL().some(x => x[0] === PRE.sub)) { try { await db.doc(PRE.sub).update({status: 'done', newCode: code}); } catch (err) { /* يبقى الطلب جديدًا */ } }

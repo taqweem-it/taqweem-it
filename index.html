@@ -530,7 +530,7 @@ const S = {
 };
 const bk = () => S.grade + '-' + S.sem;
 const bankOf = () => BANKS[bk()] || {units: {}, lessons: []};
-const lesson = () => { const L = bankOf().lessons; return L.find(x => x.uid === S.last[bk()]) || L[0] || null; };
+const lesson = () => { const L = bankOf().lessons.filter(x => UOK(x.u)); return L.find(x => x.uid === S.last[bk()]) || L[0] || null; };
 const key = (l, b, i) => l.uid + '|' + BK(b) + '|' + i;
 function item(l, b, i) { b = BK(b); const base = l[b][i], e = S.edits[key(l, b, i)]; return e ? Object.assign({}, base, e, {edited: true}) : base; }
 const outCount = (l, s) => new Set(BR.map(b => item(l, b.k, s[b.k]).o)).size;
@@ -539,12 +539,12 @@ function defSel(l) {
   const go = j => {
     if (j === BR.length) { let sc = 0; for (const b of BR) sc += Math.abs(l[BK(b.k)][s[b.k]].d - b.td) * 2 + s[b.k] * 0.01;
       const n = outCount(l, s); sc += n > 3 ? 100 : (3 - n) * 0.5; if (sc < bs) { bs = sc; best = Object.assign({}, s); } return; }
-    const b = BR[j], P = l[BK(b.k)];
-    for (let i = 0; i < P.length; i++) { if (BR.slice(0, j).some(x => BK(x.k) === BK(b.k) && s[x.k] === i)) continue; s[b.k] = i; go(j + 1); }
+    const b = BR[j], P = l[BK(b.k)], lvOk = P.some(q => LVOK(q.d));
+    for (let i = 0; i < P.length; i++) { if (lvOk && !LVOK(P[i].d)) continue; if (BR.slice(0, j).some(x => BK(x.k) === BK(b.k) && s[x.k] === i)) continue; s[b.k] = i; go(j + 1); }
   };
   go(0); return best;
 }
-function sel(l) { const s = S.sel[l.uid]; if (!s || BR.some((b, j) => !(s[b.k] < (l[BK(b.k)] || []).length) || BR.slice(0, j).some(x => BK(x.k) === BK(b.k) && s[x.k] === s[b.k]))) S.sel[l.uid] = defSel(l); return S.sel[l.uid]; }
+function sel(l) { const s = S.sel[l.uid]; if (!s || BR.some((b, j) => !(s[b.k] < (l[BK(b.k)] || []).length) || BR.slice(0, j).some(x => BK(x.k) === BK(b.k) && s[x.k] === s[b.k])) || BR.some(b => { const P = l[BK(b.k)]; return !LVOK(P[s[b.k]].d) && P.some(q => LVOK(q.d)); })) S.sel[l.uid] = defSel(l); return S.sel[l.uid]; }
 function rperm(n = 4) { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function permFor(k) { if (!S.perm[k]) { S.perm[k] = rperm(); store.set('perm', S.perm); } return S.perm[k]; }
 function model() {
@@ -852,7 +852,7 @@ $('#cpy').onclick = async () => {
 /* ---------- الواجهة ---------- */
 function renderLessons() {
   const B = bankOf(), cur = lesson(), us = [...new Set(B.lessons.map(l => l.u))];
-  $('#lessons').innerHTML = us.map(u => `<div class="ugrp"><h2>الوحدة ${esc(u)}: ${esc((B.units || {})[u] || '')}</h2><div class="chips">${B.lessons.filter(l => l.u === u).map(l => `<button class="chip" data-l="${esc(l.uid)}" aria-pressed="${cur && l.uid === cur.uid}"><span>${esc(l.id)}</span>${esc(l.title)}</button>`).join('')}</div></div>`).join('');
+  $('#lessons').innerHTML = us.map(u => `<div class="ugrp"><h2>الوحدة ${esc(u)}: ${esc((B.units || {})[u] || '')}</h2><div class="chips">${B.lessons.filter(l => l.u === u).map(l => `<button class="chip" data-l="${esc(l.uid)}" data-u="${esc(l.u)}"${PLK(UOK(l.u))} aria-pressed="${cur && l.uid === cur.uid}"><span>${esc(l.id)}</span>${esc(l.title)}</button>`).join('')}</div></div>`).join('');
 }
 function renderPick() {
   document.querySelectorAll('#grade button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.g === S.grade));
@@ -888,7 +888,7 @@ function cardHTML(l, b, i) {
   if (S.editing === k) {
     ed = `<div class="edit" data-k="${esc(k)}"><label>نص السؤال<textarea data-f="t">${esc(q.t)}</textarea></label>${q.c ? q.c.map((o, j) => `<div class="eo"><input type="radio" name="ok" value="${j}" ${j === q.a ? 'checked' : ''} aria-label="البديل الصحيح ${LET[j]}"><input type="text" data-f="c" data-j="${j}" value="${esc(o)}" aria-label="البديل ${LET[j]}"></div>`).join('') : `<label>الإجابة النموذجية<textarea data-f="a">${esc(q.a)}</textarea></label>${b.k === 'sr' || b.p === 'rs' ? `<label>إرشادات المصحح<textarea data-f="g">${esc(q.g)}</textarea></label>` : ''}`}<div class="acts"><button class="btn pri" data-act="save">حفظ التعديل</button><button class="btn" data-act="cancel">إلغاء</button>${q.edited ? '<button class="btn" data-act="reset">استعادة النص الأصلي</button>' : ''}</div></div>`;
   }
-  return `<article class="cand${on ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${on}" data-i="${i}">${top}${body}${ed || `<div class="acts"><button class="lnk" data-act="edit">تعديل السؤال</button></div>`}</article>`;
+  return `<article class="cand${on ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${on}" data-i="${i}"${PLK(LVOK(q.d))}>${top}${body}${ed || `<div class="acts"><button class="lnk" data-act="edit">تعديل السؤال</button></div>`}</article>`;
 }
 function renderList() {
   const l = lesson(), b = BR.find(x => x.k === S.tab), P = l[BK(b.k)];
@@ -911,14 +911,35 @@ function renderDesk() {
   $('#shuf').checked = S.shuffle; $('#reshuf').hidden = !S.shuffle;
   syncMeta();
 }
+/* المشروع المقفل (وحدته أو مستواه خارج الصلاحيات) يُستبدل بأول مشروع متاح، ووحدة الاختبار العملي بأول وحدة متاحة */
+const pLocked = P => !!P && ((P.units || []).some(u => !UOK(u)) || !LVOK(P.lv));
+function permFix(t) {
+  if (t === 'ptest') { const st = TM.ptest.st(), U = ptUnits(); if (U.length && !UOK(+st.unit + 1)) { const i = U.findIndex((u, j) => UOK(j + 1)); if (i >= 0) st.unit = i; } }
+  if (t === 'proj') { const L = projBank().list, P = pproj(); if (P && pLocked(P)) { const i = L.findIndex(x => !pLocked(x)); if (i >= 0) { const st = pst(); st.pid = L[i].id; if (!L[i].gen) st.p = i; st.rq = [0, 0, 0]; } } }
+}
+function permLock(t) {
+  const sem = `الفصل ${TERM[S.sem]}`;
+  if (t === 'quiz') { const B = bankOf(); if (B.lessons.length && !lesson()) return `الوحدات المتاحة لك لا تشمل دروس السؤال القصير للصف ${GR[S.grade]} – ${sem}.`; }
+  if (t === 'stest') { const B = stBank(); if (B && !stScopes(B).some(x => x.pk)) return `الوحدات المتاحة لك لا تشمل نطاقًا للاختبار القصير للصف ${GR[S.grade]} – ${sem}.`; }
+  if (t === 'ptest') { const U = ptUnits(); if (U.length && !U.some((u, i) => UOK(i + 1))) return `الوحدات المتاحة لك لا تشمل وحدات الاختبار العملي للصف ${GR[S.grade]} – ${sem}.`; }
+  if (t === 'act') { const U = acUnits(); if (U.length && !U.some(UOK)) return `الوحدات المتاحة لك لا تشمل وحدات النشاط العملي للصف ${GR[S.grade]} – ${sem}.`; }
+  if (t === 'proj') { const L = projBank().list; if (L.length && L.every(pLocked)) return `الوحدات أو مستويات الصعوبة المتاحة لك لا تشمل مشاريع الصف ${GR[S.grade]} – ${sem}.`; }
+  return '';
+}
 function setBand() { BQ = BRX[band(S.grade)]; BR = BQ.slots; if (!BR.some(b => b.k === S.tab)) S.tab = BR[0].k; }
 function render() {
   applyPerm(); setBand();
-  if (!PERM.grades.length || !toolsFor(S.grade).length) {
+  if (!PERM.grades.length || !PERM.sems.length || !toolsFor(S.grade).length) {
     ['#app', '#papp', '#tapp'].forEach(x => { $(x).hidden = true; }); $('#lessons').hidden = true; renderPick();
     $('#emptyState').hidden = false; $('#emptyState').innerHTML = `<div class="box"><h2>لا توجد أدوات متاحة لك ${PERM.grades.length ? 'في الصف ' + GR[S.grade] : ''}</h2><p>لم يمنحك المدير صلاحية أي أداة تقويم ${PERM.grades.length ? 'لهذا الصف. اختر صفًا آخر، أو' : '. '}تواصل مع مدير البرنامج لتعديل صلاحياتك.</p></div>`; return;
   }
-  fixMode(); renderPick();
+  fixMode(); renderPick(); permFix(S.mode);
+  const lk = permLock(S.mode);
+  if (lk) {
+    ['#app', '#papp', '#tapp'].forEach(x => { $(x).hidden = true; }); $('#lessons').hidden = true; $('#lessons').innerHTML = '';
+    $('#emptyState').hidden = false; $('#emptyState').innerHTML = `<div class="box"><h2>هذا المحتوى غير متاح في صلاحياتك</h2><p>${esc(lk)} اختر فصلًا أو صفًا أو أداة أخرى، أو تواصل مع مدير البرنامج لإتاحته.</p></div>`;
+    return;
+  }
   const t = S.mode, showL = t === 'quiz' && !!lesson();
   $('#lessons').hidden = !showL; if (showL) renderLessons(); else $('#lessons').innerHTML = '';
   ['#app', '#papp', '#tapp', '#emptyState'].forEach(x => { $(x).hidden = true; });
@@ -949,7 +970,7 @@ $('#shuf').addEventListener('change', e => { S.shuffle = e.target.checked; store
 $('#reshuf').onclick = () => { const l = lesson(), s = sel(l); if (BQ.mt) { let r; do r = rperm(3); while (r.every((v, j) => v === j)); S.perm[l.uid + '|mt'] = r; } else BR.filter(b => b.q === 1).forEach(b => { S.perm[key(l, b.k, s[b.k])] = rperm(); }); store.set('perm', S.perm); renderDesk(); };
 $('#next').onclick = () => { const p = BR.findIndex(b => b.k === S.tab); if (p < BR.length - 1) { goTab(BR[p + 1].k); $('#tabs').scrollIntoView({behavior: 'smooth', block: 'start'}); } else $('#desk').scrollIntoView({behavior: 'smooth', block: 'start'}); };
 function pick(i) { const l = lesson(), s = sel(l), o = BR.find(b => b.k !== S.tab && BK(b.k) === BK(S.tab) && s[b.k] === i); if (o) s[o.k] = s[S.tab]; s[S.tab] = i; saveSel(); renderTabs(); renderList(); renderDesk(); }
-const pool = (l, k) => l[BK(k)].map((q, i) => i).filter(i => !S.diff || l[BK(k)][i].d === S.diff);
+const pool = (l, k) => l[BK(k)].map((q, i) => i).filter(i => (!S.diff || l[BK(k)][i].d === S.diff) && LVOK(l[BK(k)][i].d));
 $('#rndBr').onclick = () => {
   const l = lesson(), s = sel(l), p = pool(l, S.tab).filter(i => !BR.some(b => BK(b.k) === BK(S.tab) && s[b.k] === i));
   if (!p.length) { say('لا يوجد بديل آخر بهذا المستوى.'); return; }
@@ -1277,7 +1298,7 @@ function pexportHTML(M) {
   const css = $('#pcss').textContent;
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المشروع: ${esc(M.P.title)}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet"><style>${css}
 body{margin:0;background:#e6ecf1;padding:16px}.bar{max-width:794px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:Tahoma,sans-serif}.bar button{font:inherit;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#ff7a1a;cursor:pointer}.pg{margin-bottom:24px}.landp .sheet{max-width:1123px}
-@page{size:A4;margin:0}@page land{size:A4 landscape;margin:0}@media print{body{background:#fff;padding:0}.bar{display:none}.sheet{box-shadow:none;max-width:none;padding:12mm;border-radius:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}.landp .sheet,.sheet.landp{padding:10mm}.pg{break-after:page;margin:0}.landp{page:land}.sheet .kt{min-width:0}}</style></head><body><div class="bar"><button onclick="window.print()">طباعة</button><span>بطاقة المشروع، ثم استمارة التقييم، ثم كشف الرصد (أفقي)</span></div><div class="pg">${pcardHTML(M)}</div>${M.off ? pairFormsH(M).map(h => `<div class="pg landp">${h}</div>`).join('') : `<div class="pg">${pformHTML(M)}</div>`}<div class="landp">${pRecH(M)}</div></body></html>`;
+@page{size:A4;margin:0}@page land{size:A4 landscape;margin:0}@media print{body{background:#fff;padding:0}.bar{display:none}.sheet{box-shadow:none;max-width:none;padding:12mm;border-radius:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}.landp .sheet,.sheet.landp{padding:10mm}.pg{break-after:page;margin:0}.landp{page:land}.sheet .kt{min-width:0}}</style></head><body><div class="bar"><button onclick="window.print()">طباعة</button><span>بطاقة المشروع، ثم استمارة التقييم${PERM.rec ? '، ثم كشف الرصد (أفقي)' : ''}</span></div><div class="pg">${pcardHTML(M)}</div>${M.off ? pairFormsH(M).map(h => `<div class="pg landp">${h}</div>`).join('') : `<div class="pg">${pformHTML(M)}</div>`}${PERM.rec ? `<div class="landp">${pRecH(M)}</div>` : ''}</body></html>`;
 }
 /* واجهة المشروع */
 function renderPList() {
@@ -1287,7 +1308,7 @@ function renderPList() {
   $('#pfilt').hidden = !show;
   $('#pfilt').innerHTML = show ? `${PR.length ? `<div class="seg" role="group" aria-label="تصفية المشاريع حسب الزوج المترابط">${[0, ...PR.map((x, i) => i + 1)].map(k => `<button data-pfr="${k}" aria-pressed="${(f.pr || 0) === k}">${k ? PR[k - 1].name.replace('المشروع ', '') : 'كل الأزواج'}</button>`).join('')}</div>` : `<div class="seg" role="group" aria-label="تصفية المشاريع حسب الوحدة">${[0, ...U].map(u => `<button data-pfu="${u}" aria-pressed="${f.u === u}">${u ? 'الوحدة ' + u : 'كل الوحدات'}</button>`).join('')}</div>`}${hasLv ? `<div class="seg" role="group" aria-label="تصفية المشاريع حسب مستوى الصعوبة">${[0, 1, 2, 3].map(l => `<button data-pfl="${l}" aria-pressed="${f.l === l}">${l ? DIF[l] : 'كل المستويات'}</button>`).join('')}</div><p class="brinfo">سهل: مهام محددة الخطوات بمهارات قليلة. متوسط: يدمج عدة مهارات من الوحدة. صعب: مهمة مفتوحة تدمج مهارات الوحدة وتتطلب تحليلًا أو تنبؤًا أو اختبار حالات متعددة. ${S.grade >= 11 ? 'ولكل مشروع 10 درجات (تطبيق 7.5 واستدلال 2.5)، ويُختار مشروعان للتقييم.' : 'ولكل مشروع 20 درجة (تطبيق 15 واستدلال 5).'}</p>` : ''}` : '';
   const vis = L.map((P, i) => ({P, i})).filter(({P}) => !show || ((!f.u || P.units.includes(f.u)) && (!f.l || P.lv === f.l) && (!f.pr || PR[f.pr - 1].ids.includes(P.id))));
-  $('#plist').innerHTML = vis.map(({P, i}) => `<article class="cand pc${P.id === cur ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${P.id === cur}" data-p="${i}"><div class="top">${P.book ? `<span class="tag bk">من الكتاب المدرسي · ${esc(P.book)}</span>` : ''}${P.lv ? `<span class="pill d${P.lv}">${DIF[P.lv]}</span>` : ''}${P.units.map(u => `<span class="tag">الوحدة ${u}</span>`).join('')}<span class="tag">${esc(P.kind)}</span><span class="tag">${wk(P.weeks)}</span>${pairOf(P) ? `<span class="tag pr">زوج: ${esc(pairOf(P).name.replace('المشروع ', ''))}</span>` : ''}<span class="chosen">مُختار</span></div><h3>${esc(P.title)}</h3><p class="stem">${esc(P.idea)}</p></article>`).join('') || '<p class="brinfo">لا توجد مشاريع بهذه التصفية.</p>';
+  $('#plist').innerHTML = vis.map(({P, i}) => `<article class="cand pc${P.id === cur ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${P.id === cur}" data-p="${i}"${PLK(!pLocked(P))}><div class="top">${P.book ? `<span class="tag bk">من الكتاب المدرسي · ${esc(P.book)}</span>` : ''}${P.lv ? `<span class="pill d${P.lv}">${DIF[P.lv]}</span>` : ''}${P.units.map(u => `<span class="tag">الوحدة ${u}</span>`).join('')}<span class="tag">${esc(P.kind)}</span><span class="tag">${wk(P.weeks)}</span>${pairOf(P) ? `<span class="tag pr">زوج: ${esc(pairOf(P).name.replace('المشروع ', ''))}</span>` : ''}<span class="chosen">مُختار</span></div><h3>${esc(P.title)}</h3><p class="stem">${esc(P.idea)}</p></article>`).join('') || '<p class="brinfo">لا توجد مشاريع بهذه التصفية.</p>';
 }
 function renderPSet() {
   const P = pproj(), st = pst(), D = pdates(P);
@@ -1368,12 +1389,25 @@ const TORD = ['quiz', 'stest', 'act', 'ptest', 'proj'];
 /* أدوات الوثيقة غير المشمولة في هذا المولّد */
 const OUT = g => g <= 10 ? [['الحوار', 20], ['الأنشطة العملية', 40]] : [['الأنشطة العملية', 20], ['الامتحان النهائي', 40]];
 /* ---------- الصلاحيات: يضبطها auth.js بعد التحقق من المستخدم (الافتراضي: كل شيء) ---------- */
-const ALLG = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-let PERM = {grades: ALLG.slice(), tools: ['quiz', 'stest', 'act', 'ptest', 'proj'], key: true, export: true, print: true, edit: true};
+const ALLG = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ALLU = [1, 2, 3, 4, 5, 6];
+/* الصلاحيات: الصفوف والأدوات والإجراءات، والفصول والوحدات (رقم الوحدة في كتاب الصف والفصل) ومستويات الصعوبة، وميزات إضافية */
+const PDEF = () => ({grades: ALLG.slice(), tools: ['quiz', 'stest', 'act', 'ptest', 'proj'], key: true, export: true, print: true, edit: true, sems: [1, 2], units: ALLU.slice(), levels: [1, 2, 3], rand: true, shuf: true, spec: true, rec: true});
+let PERM = PDEF();
+const SEMOK = s => PERM.sems.includes(+s);
+const UOK = u => !u || PERM.units.includes(+u);
+const LVOK = d => !d || PERM.levels.includes(+d);
+/* المعاينات: نموذج الإجابة، وكشوف الرصد، وجدول المواصفات وخريطة المهارات */
+const VOK = v => (v !== 'key' || PERM.key) && (v !== 'rec' || PERM.rec) && ((v !== 'blue' && v !== 'map') || PERM.spec);
+const PLK = ok => ok ? '' : ' data-plk';
 function applyPerm() {
   const c = document.body.classList; c.toggle('noKey', !PERM.key); c.toggle('noExport', !PERM.export); c.toggle('noPrint', !PERM.print); c.toggle('noEdit', !PERM.edit);
   if (PERM.grades.length && !PERM.grades.includes(S.grade)) { S.grade = PERM.grades[0]; store.set('grade', S.grade); }
+  if (PERM.sems.length && !SEMOK(S.sem)) { S.sem = PERM.sems[0]; store.set('sem', S.sem); S.meta.term = TERM[S.sem]; store.set('meta', S.meta); }
   if (!PERM.key && S.view === 'key') S.view = 'paper';
+  if (!PERM.rec && S.pview === 'rec') S.pview = 'card';
+  if (S.diff && !LVOK(S.diff)) S.diff = 0;
+  if (S.stdiff && !LVOK(S.stdiff)) S.stdiff = 0;
+  if (!PERM.shuf) S.shuffle = false;
   if (!PERM.edit) S.editing = null;
 }
 const toolsAll = g => TORD.filter(k => g >= TL[k].a && g <= TL[k].b);
@@ -1382,6 +1416,15 @@ const toolsFor = g => toolsAll(g).filter(k => PERM.tools.includes(k));
 const LOCKS = () => [
   ...ALLG.filter(g => !PERM.grades.includes(g)).map(g => `#grade button[data-g="${g}"]`),
   ...TORD.filter(k => !PERM.tools.includes(k)).map(k => `#mode button[data-mode="${k}"]`),
+  ...[1, 2].filter(x => !SEMOK(x)).map(x => `#sem button[data-s="${x}"],[data-go$="-${x}"]`),
+  ...ALLG.filter(g => !PERM.grades.includes(g)).map(g => `[data-go^="${g}-"]`),
+  ...[1, 2, 3].filter(d => !LVOK(d)).map(d => `#diff [data-d="${d}"],[data-act="sdiff"][data-d="${d}"],[data-act="alf"][data-i="${d}"],[data-pfl="${d}"]`),
+  ...ALLU.filter(u => !UOK(u)).map(u => `[data-act="auf"][data-i="${u}"],[data-pfu="${u}"]`),
+  '[data-plk]',
+  !PERM.rand && '#rndBr,#rndAll,[data-act="srnd"],[data-act="srndAll"]',
+  !PERM.shuf && '#shuf,#reshuf',
+  !PERM.spec && '#tview [data-v="blue"],#texp [data-dx="blue"],#tview [data-v="map"],#texp [data-dx="map"]',
+  !PERM.rec && '#tview [data-v="rec"],#texp [data-dx="rec"],#pview [data-v="rec"],#pdRec',
   !PERM.key && '#view [data-v="key"],#dKey,#tview [data-v="key"],#texp [data-dx="key"]',
   !PERM.export && '#dPaper,#dKey,#pdCard,#pdForm,#pdRec,#texp .btn.pri,#wcQ,#wcP,#texp [data-dx="word"]',
   !PERM.print && '#dHtml,#cpy,#pdHtml,#pcpy,#texp [data-dx="html"],#texp [data-dx="cpy"],#pdfQ,#pdfP,#texp [data-dx="pdf"]',
@@ -1400,7 +1443,13 @@ function lockTip(t) {
 document.addEventListener('click', e => {
   const sel = LOCKS(), el = sel && e.target.closest && e.target.closest(sel); if (!el) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  lockTip(el.closest('#grade') ? 'هذا الصف غير متاح في صلاحياتك. اطلبه من زر «اشتراك» في شاشة الدخول.' : el.closest('#mode') ? 'هذه الأداة غير متاحة في صلاحياتك. اطلبها من زر «اشتراك» في شاشة الدخول.' : 'هذه الميزة غير متاحة في صلاحياتك. تواصل مع مدير البرنامج لإتاحتها.');
+  lockTip(el.closest('#grade') ? 'هذا الصف غير متاح في صلاحياتك. اطلبه من زر «اشتراك» في شاشة الدخول.' : el.closest('#sem') ? 'هذا الفصل الدراسي غير متاح في صلاحياتك. تواصل مع مدير البرنامج لإتاحته.' : el.hasAttribute('data-plk') ? 'هذا المحتوى غير متاح في صلاحياتك (الوحدة أو مستوى الصعوبة). تواصل مع مدير البرنامج لإتاحته.' : el.closest('#mode') ? 'هذه الأداة غير متاحة في صلاحياتك. اطلبها من زر «اشتراك» في شاشة الدخول.' : 'هذه الميزة غير متاحة في صلاحياتك. تواصل مع مدير البرنامج لإتاحتها.');
+}, true);
+/* Enter والمسافة على عنصر مقفل لا تنفّذ شيئًا (بعض القوائم تختار بلوحة المفاتيح) */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const sel = LOCKS(), el = sel && e.target.closest && e.target.closest(sel); if (!el) return;
+  e.preventDefault(); e.stopImmediatePropagation(); lockTip('هذا العنصر غير متاح في صلاحياتك. تواصل مع مدير البرنامج لإتاحته.');
 }, true);
 new MutationObserver(() => { if (!lockQ) { lockQ = true; queueMicrotask(() => { lockQ = false; markLocks(); }); } }).observe(document.body, {childList: true, subtree: true});
 const TMARK = (k, g) => ({quiz: 20, stest: g <= 10 ? 20 : 10, act: g <= 4 ? 45 : g <= 10 ? 40 : 20, ptest: 10, proj: g <= 4 ? 15 : 20})[k];
@@ -1569,7 +1618,7 @@ function stScopes(B) {
   const r = U.length < 2 ? [{k: 'all', t: `المنهج كاملًا (الوحدة ${U[0]}: ${B.units[U[0]]})`}]
     : [{k: 'all', t: `المنهج كاملًا (الوحدات ${U[0]}–${U[U.length - 1]})`}, ...U.map(u => ({k: u, t: `الوحدة ${u}: ${B.units[u]}`}))];
   if (U.length > 2) for (let i = 0; i + 1 < U.length; i++) r.push({k: U[i] + '+' + U[i + 1], t: `الوحدتان ${U[i]} و${U[i + 1]}`});
-  r.forEach(x => { x.n = stOuts(B, x.k); x.ok = x.n >= need; x.need = need; }); return r;
+  r.forEach(x => { x.n = stOuts(B, x.k); x.ok = x.n >= need; x.need = need; x.pk = (scU(x.k) || U).every(UOK); }); return r;
 }
 const stEd = (st, key, q) => { const e = (st.bed || {})[key]; return e ? Object.assign({}, q, e, {edited: true}) : q; };
 function stFind(B, key, st) {
@@ -1588,14 +1637,14 @@ function stSlots() { const P = STP[stKey(S.grade)], s = []; P.Q.forEach((q, qi) 
 function stSync() {
   const B = stBank(); if (!B) return;
   const st = TM.stest.st(); st.bsc = String(st.bsc || 'all'); st.bsel = st.bsel || {}; st.bed = st.bed || {};
-  if (!stScopes(B).some(x => x.k === st.bsc && x.ok)) st.bsc = 'all';
+  if (!stScopes(B).some(x => x.k === st.bsc && x.ok && x.pk)) st.bsc = (stScopes(B).find(x => x.ok && x.pk) || stScopes(B).find(x => x.pk) || {k: 'all'}).k;
   const inScope = new Set(stLessons(B, st.bsc).map(l => l.id)); if (st.bles && st.bles !== 'all' && !inScope.has(st.bles)) st.bles = 'all';
   const slots = stSlots(), used = new Set(), lesUse = {};
-  slots.forEach(x => { const k = st.bsel[x.id], c = stFind(B, k, st); if (c && inScope.has(c.L.id) && c.pool === poolOf(x) && !used.has(c.ou)) { used.add(c.ou); lesUse[c.L.id] = (lesUse[c.L.id] || 0) + 1; } else delete st.bsel[x.id]; });
+  slots.forEach(x => { const k = st.bsel[x.id], c = stFind(B, k, st); if (c && inScope.has(c.L.id) && c.pool === poolOf(x) && !used.has(c.ou) && LVOK(c.q.d)) { used.add(c.ou); lesUse[c.L.id] = (lesUse[c.L.id] || 0) + 1; } else delete st.bsel[x.id]; });
   /* بحث بالتراجع: يملأ المفردات الفارغة بأسئلة بلا مخرج مكرر، مفضّلًا الصعوبة المقترحة وتنويع الدروس */
   const need = slots.map((x, si) => ({x, si})).filter(o => !st.bsel[o.x.id] && poolOf(o.x)).map(o => {
     const T = (STDP[stKey(S.grade)] || [])[o.si] || 2;
-    o.C = stCands(o.x, B, st).filter(c => !used.has(c.ou)).map((c, ci) => ({c, s: Math.abs(c.q.d - T) * 3 + ((ci * 7 + o.si * 5) % 13) * 0.01}));
+    o.C = stCands(o.x, B, st).filter(c => !used.has(c.ou) && LVOK(c.q.d)).map((c, ci) => ({c, s: Math.abs(c.q.d - T) * 3 + ((ci * 7 + o.si * 5) % 13) * 0.01}));
     return o;
   }).sort((a, b) => new Set(a.C.map(z => z.c.ou)).size - new Set(b.C.map(z => z.c.ou)).size);
   const pick = []; let nodes = 0;
@@ -1638,7 +1687,7 @@ TM.stest = {
     const LS = stLessons(B, st.bsc), sel = st.bsel[tab.id], usedBy = {}, SC = stScopes(B), BAD = SC.filter(x => !x.ok);
     I.forEach(x => { if (x.id !== tab.id && x.d.ou) usedBy[x.d.ou] = x.n; });
     const C = stCands(tab, B, st).filter(c => (!S.stdiff || c.q.d === S.stdiff) && (!st.bles || st.bles === 'all' || c.L.id === st.bles));
-    return `<h2 class="step">1. نطاق الاختبار</h2><div class="pset"><label class="w2">المحتوى المشمول<select data-f="bsc" data-re>${SC.map(x => `<option value="${x.k}"${x.k === String(st.bsc) ? ' selected' : ''}${x.ok ? '' : ' disabled'}>${esc(x.t)}${x.ok ? '' : ` (مخرجاتها ${x.n} فقط)`}</option>`).join('')}</select></label>${S.grade <= 8 ? `<label>رقم الاختبار<select data-f="n" data-num>${opt([1, 2], st.n, ['الاختبار القصير (1)', 'الاختبار القصير (2)'])}</select></label>` : ''}${dateF(st)}</div>
+    return `<h2 class="step">1. نطاق الاختبار</h2><div class="pset"><label class="w2">المحتوى المشمول<select data-f="bsc" data-re>${SC.map(x => `<option value="${x.k}"${x.k === String(st.bsc) ? ' selected' : ''}${x.ok && x.pk ? '' : ' disabled'}>${esc(x.t)}${x.pk ? '' : ' (غير متاح في صلاحياتك)'}${x.ok ? '' : ` (مخرجاتها ${x.n} فقط)`}</option>`).join('')}</select></label>${S.grade <= 8 ? `<label>رقم الاختبار<select data-f="n" data-num>${opt([1, 2], st.n, ['الاختبار القصير (1)', 'الاختبار القصير (2)'])}</select></label>` : ''}${dateF(st)}</div>
 <p class="brinfo">يمكن أن يغطي الاختبار القصير وحدة واحدة أو وحدتين أو المنهج كاملًا. التوزيع يحقق مواصفات الوثيقة: ${MW(P.tot)}؛ تذكر وفهم ${P.obj[0]}، وتطبيق ${P.obj[1]}، واستدلال ${P.obj[2]}. ولا يتكرر المخرج التعليمي (كما ورد في قائمة مخرجات التعلم بالكتاب) في أكثر من مفردة، فالأسئلة التي يقيس مخرجها مفردةً أخرى تظهر معطّلة.</p>${BAD.length ? `<p class="brinfo warn" role="note"><b>تنبيه:</b> ${BAD.map(x => `${esc(x.t)} لها ${x.n} مخرجات فقط في الكتاب`).join('، و')}، والاختبار ${BAD[0].need} ${BAD[0].need >= 3 && BAD[0].need <= 10 ? 'مفردات' : 'مفردة'}؛ وبما أن الوثيقة تمنع تكرار المخرج في الاختبار الواحد فلا يمكن بناؤه منها وحدها. ${SC.some(x => x.k.includes('+') && x.ok) ? 'اختر نطاقًا يجمعها بوحدة أخرى.' : 'لذلك يُبنى الاختبار من المنهج كاملًا، ويقيس كل مخرج مرة واحدة.'}</p>` : ''}
 <h2 class="step">2. اختر سؤالًا لكل مفردة</h2>
 <div class="tabs t6" role="tablist" aria-label="مفردات الاختبار">${I.map(x => `<button class="tab" role="tab" data-act="stab" data-i="${esc(x.id)}" aria-selected="${x.id === tab.id}"><b>المفردة (${x.n})</b><small>${QT1[x.t]} · ${OBJ[x.y]} · ${MW(x.m)}</small>${x.c ? `<small>الوحدة ${x.c.L.u}، الدرس ${esc(x.c.L.id)}</small><span class="pill d${x.c.q.d}">${DIF[x.c.q.d]}</span>` : ''}</button>`).join('')}</div>
@@ -1652,7 +1701,7 @@ TM.stest = {
     if (q.c) body += `<ul class="co">${q.c.map((o, j) => `<li class="${j === q.a ? 'ok' : ''}">${LET[j]}) ${co(o)}</li>`).join('')}</ul>`;
     else body += `<div class="ans"><b>الإجابة:</b> ${cx(q.a)}${q.g ? `\n<b>إرشادات المصحح:</b> ${esc(q.g)}` : ''}</div>`;
     body += `<div class="outc">المخرج: ${esc(L.out[q.o])}</div>${dis ? `<div class="warn">مخرج هذا السؤال تقيسه المفردة (${usedBy[c.ou]})، فلا يمكن اختياره.</div>` : ''}`;
-    return `<article class="cand${on ? ' on' : ''}${dis ? ' dis' : ''}" role="radio" tabindex="0" aria-checked="${on}"${dis ? ' aria-disabled="true"' : ''} data-act="spick" data-k="${esc(c.key)}"><div class="top"><span class="pill d${q.d}">${DIF[q.d]}</span>${q.k ? `<span class="tag">${esc(q.k)}</span>` : ''}<span class="tag">ص ${q.p}</span><span class="tag ul">الوحدة ${L.u}، الدرس ${esc(L.id)}: ${esc(L.title)}</span>${q.edited ? '<span class="tag ed">معدَّل</span>' : ''}<span class="chosen">مُختار</span></div>${body}<div class="acts"><button class="lnk" data-act="sedit" data-k="${esc(c.key)}">تعديل السؤال</button></div></article>${S.stedit === c.key ? this.bedit(c) : ''}`;
+    return `<article class="cand${on ? ' on' : ''}${dis ? ' dis' : ''}" role="radio" tabindex="0" aria-checked="${on}"${dis ? ' aria-disabled="true"' : ''}${PLK(LVOK(q.d))} data-act="spick" data-k="${esc(c.key)}"><div class="top"><span class="pill d${q.d}">${DIF[q.d]}</span>${q.k ? `<span class="tag">${esc(q.k)}</span>` : ''}<span class="tag">ص ${q.p}</span><span class="tag ul">الوحدة ${L.u}، الدرس ${esc(L.id)}: ${esc(L.title)}</span>${q.edited ? '<span class="tag ed">معدَّل</span>' : ''}<span class="chosen">مُختار</span></div>${body}<div class="acts"><button class="lnk" data-act="sedit" data-k="${esc(c.key)}">تعديل السؤال</button></div></article>${S.stedit === c.key ? this.bedit(c) : ''}`;
   },
   bedit(c) {
     const q = c.q, k = esc(c.key);
@@ -1676,7 +1725,7 @@ TM.stest = {
     }
     if (a === 'srnd') {
       const I = stItems(), tab = I.find(x => x.id === S.sttab) || I[0], used = new Set(I.filter(x => x.id !== tab.id && x.d.ou).map(x => x.d.ou));
-      const C = stCands(tab, B, st).filter(c => !used.has(c.ou) && c.key !== st.bsel[tab.id] && (!S.stdiff || c.q.d === S.stdiff) && (!st.bles || st.bles === 'all' || c.L.id === st.bles));
+      const C = stCands(tab, B, st).filter(c => !used.has(c.ou) && LVOK(c.q.d) && c.key !== st.bsel[tab.id] && (!S.stdiff || c.q.d === S.stdiff) && (!st.bles || st.bles === 'all' || c.L.id === st.bles));
       if (!C.length) { say('لا يوجد بديل آخر بهذه الشروط.'); return false; }
       st.bsel[tab.id] = C[Math.floor(Math.random() * C.length)].key; S.stedit = null; return;
     }
@@ -1684,7 +1733,7 @@ TM.stest = {
       const I = stSlots(); let best = null;
       for (let t = 0; t < 300 && !best; t++) {
         const used = new Set(), sel = {}; let ok = true;
-        for (const x of I) { const C = stCands(x, B, st).filter(c => !used.has(c.ou) && (!S.stdiff || c.q.d === S.stdiff)); if (!C.length) { ok = false; break; } const c = C[Math.floor(Math.random() * C.length)]; sel[x.id] = c.key; used.add(c.ou); }
+        for (const x of I) { const C = stCands(x, B, st).filter(c => !used.has(c.ou) && LVOK(c.q.d) && (!S.stdiff || c.q.d === S.stdiff)); if (!C.length) { ok = false; break; } const c = C[Math.floor(Math.random() * C.length)]; sel[x.id] = c.key; used.add(c.ou); }
         if (ok) best = sel;
       }
       if (!best) { say('لا توجد أسئلة كافية بهذه الشروط.'); return false; }
@@ -1825,8 +1874,8 @@ TM.ptest = {
     const st = this.st(), U = ptUnits(), ex = EXPT[this.unit()], TK = ptTasks(this.unit()), sm = st.steps.reduce((a, x) => a + (+x.m || 0), 0);
     const ta = (f, lab, ph) => `<label>${lab}<textarea data-f="${f}" placeholder="${esc(ph || '')}">${esc(st[f])}</textarea></label>`;
     const ti = (f, lab, ph) => `<label>${lab}<input type="text" data-f="${f}" value="${esc(st[f])}" placeholder="${esc(ph || '')}"></label>`;
-    return `<h2 class="step">1. الوحدة</h2><div class="pset"><label class="w2">الوحدة<select data-f="unit" data-num data-re>${opt(U.map((u, i) => i), st.unit, U)}</select></label>${dateF(st)}</div>
-${TK.length ? `<p class="brinfo">مهام جاهزة مبنية على الأنشطة العملية في الكتاب المدرسي ومخرجات دليل المعلم، بمستويات صعوبة متدرجة. اختيار مهمة يملأ الورقتين أدناه ويستبدل ما كتبته، ثم يمكنك تعديلها.</p><div class="list ptl" role="radiogroup" aria-label="مهام الاختبار العملي الجاهزة">${TK.map(x => `<article class="cand pc${x.id === st.pid ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${x.id === st.pid}" data-act="ptask" data-i="${x.id}"><div class="top"><span class="pill d${x.lv}">${DIF[x.lv]}</span><span class="tag bk">${esc(x.src)}</span><span class="tag">${x.meth === 1 ? 'الورقة الثانية: ملف به مشكلة' : 'الورقة الثانية: سيناريو'}</span><span class="chosen">مُختار</span></div><h3>${esc(x.title)}</h3><p class="stem">${esc(x.intro)}</p><p class="hint">${x.outs.length === 1 ? 'المخرج' : 'المخرجات'}: ${x.outs.map(esc).join(' • ')}</p></article>`).join('')}</div>` : ex ? `<div class="acts"><button class="btn" data-act="example">تعبئة بمثال مقترح لهذه الوحدة</button></div><p class="brinfo">المثال مقترح لتوضيح طريقة البناء؛ عدّله ليطابق الكتاب المدرسي ومخرجات الوحدة. التعبئة تستبدل ما كتبته.</p>` : '<p class="brinfo">اكتب المهمة وفق مخرجات الوحدة العملية في الكتاب المدرسي.</p>'}
+    return `<h2 class="step">1. الوحدة</h2><div class="pset"><label class="w2">الوحدة<select data-f="unit" data-num data-re>${U.map((u, i) => `<option value="${i}"${i == st.unit ? ' selected' : ''}${UOK(i + 1) ? '' : ' disabled'}>${esc(u)}${UOK(i + 1) ? '' : ' (غير متاحة في صلاحياتك)'}</option>`).join('')}</select></label>${dateF(st)}</div>
+${TK.length ? `<p class="brinfo">مهام جاهزة مبنية على الأنشطة العملية في الكتاب المدرسي ومخرجات دليل المعلم، بمستويات صعوبة متدرجة. اختيار مهمة يملأ الورقتين أدناه ويستبدل ما كتبته، ثم يمكنك تعديلها.</p><div class="list ptl" role="radiogroup" aria-label="مهام الاختبار العملي الجاهزة">${TK.map(x => `<article class="cand pc${x.id === st.pid ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${x.id === st.pid}" data-act="ptask" data-i="${x.id}"${PLK(LVOK(x.lv))}><div class="top"><span class="pill d${x.lv}">${DIF[x.lv]}</span><span class="tag bk">${esc(x.src)}</span><span class="tag">${x.meth === 1 ? 'الورقة الثانية: ملف به مشكلة' : 'الورقة الثانية: سيناريو'}</span><span class="chosen">مُختار</span></div><h3>${esc(x.title)}</h3><p class="stem">${esc(x.intro)}</p><p class="hint">${x.outs.length === 1 ? 'المخرج' : 'المخرجات'}: ${x.outs.map(esc).join(' • ')}</p></article>`).join('')}</div>` : ex ? `<div class="acts"><button class="btn" data-act="example">تعبئة بمثال مقترح لهذه الوحدة</button></div><p class="brinfo">المثال مقترح لتوضيح طريقة البناء؛ عدّله ليطابق الكتاب المدرسي ومخرجات الوحدة. التعبئة تستبدل ما كتبته.</p>` : '<p class="brinfo">اكتب المهمة وفق مخرجات الوحدة العملية في الكتاب المدرسي.</p>'}
 <h2 class="step">2. الورقة الأولى: المهمة التطبيقية (7 درجات)</h2><div class="edit">${ti('title', 'عنوان المهمة', 'مثال: إعداد تقرير عمل لشركة ناشئة')}${ta('intro', 'مدخل المهمة: ما المطلوب إنجازه، والأدوات التي سيستخدمها الطالب')}${ti('tools', 'البرامج أو المنصات', 'مثال: Microsoft Excel')}${ta('outs', 'مخرجات التعلم العملية المقيسة (مخرج في كل سطر)', 'انقلها من دليل المعلم')}${ta('prep', 'تجهيزات المعلم قبل الاختبار (ملفات وصور ومجلدات)')}
 <div class="pset"><label>زمن التنفيذ<select data-f="dur">${opt(['حصة دراسية واحدة', 'حصتان دراسيتان'], st.dur)}</select></label><label class="w2">نوع المنتج (للتوثيق)<select data-f="ptype" data-num>${opt([0, 1, 2], st.ptype, PTYPE.map(p => p.n))}</select></label></div>
 <fieldset class="steps"><legend>خطوات التنفيذ الرئيسة (4 خطوات على الأقل، مجموع درجاتها 6)</legend>${st.steps.map((x, i) => `<div class="stepr"><label>الخطوة ${i + 1}<textarea data-f="steps.${i}.t">${esc(x.t)}</textarea></label><label>الدرجة<select data-f="steps.${i}.m" data-num>${opt([0.5, 1, 1.5, 2, 3], x.m)}</select></label>${st.steps.length > 4 ? `<button class="btn" data-act="delStep" data-i="${i}" aria-label="حذف الخطوة ${i + 1}">حذف</button>` : '<span></span>'}</div>`).join('')}<div class="acts"><button class="btn" data-act="addStep">إضافة خطوة</button><span class="hint">المجموع الحالي: ${sm} من 6</span></div></fieldset>
@@ -1939,10 +1988,10 @@ TM.act = {
     const slot = i => { const x = st.a[i]; return `<button data-act="aslot" data-i="${i}" aria-pressed="${i === n}"><b>النشاط ${ORD[i]} (${acM()})</b><small>${x.title ? esc(x.title) + (x.u ? ` — الوحدة ${x.u}` : '') : 'لم يُحدَّد بعد'}</small></button>`; };
     const F = L.filter(x => (!st.uf || x.u === st.uf) && (!st.lf || x.lv === st.lf));
     const card = x => { const j = oth(y => acOne() ? y.aid === x.id : !!y.u && y.u === x.u), dis = j >= 0, on = x.id === c.aid;
-      return `<article class="cand pc${on ? ' on' : ''}${dis ? ' dis' : ''}" role="radio" tabindex="0" aria-checked="${on}" aria-disabled="${dis}" data-act="apick" data-i="${x.id}"><div class="top"><span class="pill d${x.lv}">${DIF[x.lv]}</span><span class="tag bk">النشاط ${acCode(x)}</span><span class="tag">الوحدة ${x.u}</span><span class="tag">${acLessons(x).length > 1 ? 'الدروس' : 'الدرس'} ${acLessons(x).join('، ')}</span>${dis ? `<span class="tag ed">${acOne() ? 'مختار للنشاط' : 'وحدة النشاط'} ${ORD[j]}</span>` : ''}<span class="chosen">مُختار</span></div><h3>${esc(x.title)}</h3><p class="stem">${esc(x.intro)}</p><p class="hint">${x.tasks.length} مهام، مجموعها ${acM()} ${acM() > 10 ? 'درجة' : 'درجات'} • ${acKeys(x).length} ${acKeys(x).length > 10 ? 'مخرجًا' : 'مخرجات'}</p></article>`; };
+      return `<article class="cand pc${on ? ' on' : ''}${dis ? ' dis' : ''}" role="radio" tabindex="0" aria-checked="${on}" aria-disabled="${dis}" data-act="apick" data-i="${x.id}"${PLK(UOK(x.u) && LVOK(x.lv))}><div class="top"><span class="pill d${x.lv}">${DIF[x.lv]}</span><span class="tag bk">النشاط ${acCode(x)}</span><span class="tag">الوحدة ${x.u}</span><span class="tag">${acLessons(x).length > 1 ? 'الدروس' : 'الدرس'} ${acLessons(x).join('، ')}</span>${dis ? `<span class="tag ed">${acOne() ? 'مختار للنشاط' : 'وحدة النشاط'} ${ORD[j]}</span>` : ''}<span class="chosen">مُختار</span></div><h3>${esc(x.title)}</h3><p class="stem">${esc(x.intro)}</p><p class="hint">${x.tasks.length} مهام، مجموعها ${acM()} ${acM() > 10 ? 'درجة' : 'درجات'} • ${acKeys(x).length} ${acKeys(x).length > 10 ? 'مخرجًا' : 'مخرجات'}</p></article>`; };
     return `<h2 class="step">1. النشاط المطلوب إعداده</h2><div class="seg slots" role="group" aria-label="${acNW()} العملية">${st.a.slice(0, acN()).map((x, i) => slot(i)).join('')}</div>
 <p class="brinfo">${acN() === 3 ? 'تُعد خطة لتقييم 3 وحدات مختلفة خلال العام الدراسي: ثلاثة أنشطة مختلفة، 15 درجة لكل نشاط، ينفذها الطالب فرديًا في الصف أثناء الحصة، مع التوجيه والدعم المستمر من المعلم. يمكن توزيع الأنشطة الثلاثة بين الفصلين، فاترك فارغًا ما ستطبقه في الفصل الآخر.' : `تُعد خطة لتقييم وحدتين مختلفتين: نشاطان في الفصل الدراسي من وحدتين مختلفتين، ${acM()} ${acM() > 10 ? 'درجة' : 'درجات'} لكل نشاط، ينفذهما الطالب فرديًا في الصف أثناء الحصة.`}${acOne() && L.length ? ' ولأن هذا الفصل يضم وحدة واحدة، يُختار النشاطان منها بحيث يقيس كل منهما دروسًا مختلفة.' : ''}</p>
-<div class="pset"><label class="w2">وحدة النشاط ${ORD[n]}<select data-f="a.${n}.u" data-num data-re><option value="0">اختر الوحدة</option>${U.map(u => `<option value="${u}"${u === c.u ? ' selected' : ''}${(j => j >= 0 && !acOne() ? ` disabled>الوحدة ${u}: ${esc(acUName(u))} (وحدة النشاط ${ORD[j]})` : `>الوحدة ${u}: ${esc(acUName(u))}`)(oth(y => y.u === u))}</option>`).join('')}</select></label><label>تاريخ تطبيق النشاط<input type="date" data-f="a.${n}.date" value="${esc(c.date || '')}"></label></div>
+<div class="pset"><label class="w2">وحدة النشاط ${ORD[n]}<select data-f="a.${n}.u" data-num data-re><option value="0">اختر الوحدة</option>${U.map(u => `<option value="${u}"${u === c.u ? ' selected' : ''}${UOK(u) ? '' : ' disabled'}${(j => j >= 0 && !acOne() ? ` disabled>الوحدة ${u}: ${esc(acUName(u))} (وحدة النشاط ${ORD[j]})` : `>الوحدة ${u}: ${esc(acUName(u))}`)(oth(y => y.u === u))}</option>`).join('')}</select></label><label>تاريخ تطبيق النشاط<input type="date" data-f="a.${n}.date" value="${esc(c.date || '')}"></label></div>
 ${L.length ? `<h2 class="step">2. اختر نشاطًا جاهزًا</h2><p class="brinfo">${L.length} نشاطًا مبنية على تدريبات الكتاب المدرسي ومخرجات دليل المعلم، بثلاثة مستويات${acOne() ? '' : ' لكل وحدة'}. اختيار نشاط يملأ ورقة النشاط والاستمارة أدناه ويستبدل ما كتبته، ثم يمكنك تعديله. ${acOne() ? 'النشاط المختار للنشاط الآخر معطّل.' : 'أنشطة وحدة النشاط الآخر معطّلة.'}</p><div class="afilt"><div class="seg" role="group" aria-label="تصفية الأنشطة حسب الوحدة">${[0, ...U].map(u => `<button data-act="auf" data-i="${u}" aria-pressed="${st.uf === u}">${u ? 'الوحدة ' + u : 'كل الوحدات'}</button>`).join('')}</div><div class="seg" role="group" aria-label="تصفية الأنشطة حسب المستوى">${[0, 1, 2, 3].map(l => `<button data-act="alf" data-i="${l}" aria-pressed="${st.lf === l}">${l ? DIF[l] : 'كل المستويات'}</button>`).join('')}</div></div><div class="list ptl" role="radiogroup" aria-label="الأنشطة العملية الجاهزة">${F.map(card).join('') || '<p class="brinfo">لا توجد أنشطة بهذه التصفية.</p>'}</div>` : '<p class="brinfo">لم تُضف أنشطة جاهزة لهذا الفصل بعد؛ اكتب مهام النشاط أدناه وفق ضوابط الوثيقة ومخرجات الوحدة.</p>'}
 <h2 class="step">${L.length ? 3 : 2}. ورقة النشاط والاستمارة (${MW(acM())})</h2><div class="edit">${ti('title', 'عنوان النشاط')}${ta('intro', 'الموقف: ما المطلوب من الطالب وسببه')}${ti('tools', 'البرامج والأدوات')}${ta('outs', 'مخرجات التعلم المقيسة (مخرج في كل سطر)', 'انقلها من دليل المعلم')}${ta('prep', 'تجهيزات المعلم قبل النشاط (ملفات وأجهزة وحسابات)')}
 <div class="pset"><label>زمن التنفيذ<select data-f="a.${n}.dur">${opt(['حصة دراسية واحدة', 'حصتان دراسيتان'], c.dur)}</select></label></div>
@@ -2046,7 +2095,7 @@ function renderTool() {
 }
 const curView = V => V.find(x => x.v === S.tv[S.mode]) || V[0];
 function renderTDesk() {
-  const M = TM[S.mode], VA = M.views(), V = VA.filter(x => PERM.key || x.v !== 'key'), v = curView(V);
+  const M = TM[S.mode], VA = M.views(), V = VA.filter(x => VOK(x.v)), v = curView(V);
   $('#tdeskTitle').textContent = M.title();
   $('#tmeter').innerHTML = M.meter();
   $('#tview').innerHTML = VA.map(x => `<button data-v="${x.v}" aria-pressed="${x.v === v.v}">${x.n}</button>`).join('');
@@ -2086,7 +2135,7 @@ $('#tset').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key ==
 $('#tview').addEventListener('click', e => { const v = e.target.closest('button'); if (!v) return; S.tv[S.mode] = v.dataset.v; renderTDesk(); });
 $('#texp').addEventListener('click', async e => {
   const b = e.target.closest('[data-dx]'); if (!b) return;
-  const M = TM[S.mode], V = M.views().filter(x => PERM.key || x.v !== 'key'), d = b.dataset.dx;
+  const M = TM[S.mode], V = M.views().filter(x => VOK(x.v)), d = b.dataset.dx;
   if (d === 'word') { copyWord($('#tsheet')); return; }
   if (d === 'pdf') { printPDF(texportHTML(M, V)); return; }
   if (d === 'html') { saveFile(`${TL[S.mode].n} للطباعة ${M.fname()}.html`, texportHTML(M, V)); return; }
@@ -2153,7 +2202,7 @@ $('#pgen').addEventListener('input', e => { const el = e.target.closest('[data-p
 
 render();
 /* واجهة يستخدمها auth.js لضبط الصلاحيات */
-window.APPX = Object.freeze({ALLG, esc, render, setPerm: p => { PERM = p; }, perm: () => PERM});
+window.APPX = Object.freeze({ALLG, ALLU, esc, render, setPerm: p => { PERM = Object.assign(PDEF(), p); }, perm: () => PERM});
 }
 </script>
 <script src="auth.js"></script>
