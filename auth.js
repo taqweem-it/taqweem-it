@@ -14,7 +14,12 @@
   /* نسخة الموقع على GitHub Pages: لا حسابات ولا قاعدة بيانات، والدخول برمز فقط. SITE_URL رابطها، ويُرسل في رسائل الدعوة متى وُجد */
   const SITE = !!window.SITE_MODE, SITE_URL = 'https://taqweem-it.github.io/taqweem-it/';
   /* خدمة الأرصدة (Google Apps Script مرتبط بجدول Google) ورابط الجدول للمدير. فارغان = الرصيد غير مفعّل */
-  const CREDIT_URL = '', SHEET_URL = '';
+  /* خدمة الأرصدة في Google: نموذج يُرسَل إليه كل تنزيل (الرمز، الملف)، وورقة «الأرصدة» منشورة بصيغة CSV
+     أعمدتها: المفتاح (آخر 6 خانات من الرمز)، المستهلك، رصيد إضافي، إيقاف. فارغة = الرصيد غير مفعّل */
+  const CREDIT = {form: '', eCode: '', eFile: '', csv: ''};
+  const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1-KZCKftWArQwILkj8fWKGPPlJldBHAvcSrj3jRDliC0/edit';
+  const CREDIT_ON = !!(CREDIT.form && CREDIT.eCode && CREDIT.eFile && CREDIT.csv);
+  const crKey = c => String(c || '').slice(-6);
   const CREDITS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 400, 500, 600];
   const crText = n => n ? `${n} ${n <= 10 ? 'ملفات' : 'ملفًا'}` : 'بلا حد';
   const TOOLS = [['quiz', 'السؤال القصير'], ['stest', 'الاختبار القصير'], ['act', 'النشاط العملي'], ['ptest', 'الاختبار العملي'], ['proj', 'المشروع']];
@@ -138,19 +143,28 @@
   }
 
   /* ---------- رصيد التنزيل (نسخة الموقع، رموز الإصدار 3) ----------
-     الرصيد في جدول Google: يُقرأ عند الدخول، وكل تنزيل أو PDF أو نسخ يخصم نقطة (يُسمح فورًا ثم يُرسل الخصم).
-     إن تعذّر الإرسال يُحفظ الخصم في المتصفح ويُرسل لاحقًا. عمود «إيقاف» في الجدول يوقف الرمز فورًا. */
-  let CR = null, crBusy = null;
-  const crOn = () => !!(CODE && CODE.ver === 3 && SITE && CREDIT_URL);
-  async function crCall(a, w) {
-    const u = `${CREDIT_URL}?a=${a}&c=${encodeURIComponent(CODE.code)}${a === 'use' ? '&n=1&w=' + encodeURIComponent(String(w || '').slice(0, 150)) : ''}`;
-    const r = await fetch(u); if (!r.ok) throw new Error('http ' + r.status); return r.json();
+     الرصيد الأصلي داخل الرمز. كل تنزيل أو PDF أو نسخ يخصم نقطة: يُسجَّل في المتصفح فورًا ويُرسل إلى نموذج Google.
+     تُقرأ ورقة «الأرصدة» المنشورة (تتأخر Google في تحديثها بضع دقائق): المستهلك = الأكبر بين عدد الجدول وعدد هذا الجهاز.
+     إن تعذّر الإرسال يُحفظ في المتصفح ويُرسل لاحقًا. «إيقاف» في الجدول يُخرج المعلم من الرمز. */
+  let CR = null, crBusy = null, crTimer = 0;
+  const crOn = () => !!(CODE && CODE.ver === 3 && SITE && CREDIT_ON);
+  const crLocal = () => (LSJ.get('cused') || {})[CODE.code] || 0;
+  async function crSheet() {
+    const r = await fetch(CREDIT.csv + (CREDIT.csv.includes('?') ? '&' : '?') + 't=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('http ' + r.status);
+    const k = crKey(CODE.code), cell = x => String(x || '').trim().replace(/^"|"$/g, '').trim();
+    const row = (await r.text()).split(/\r?\n/).map(l => l.split(',').map(cell)).find(x => x[0].toUpperCase() === k);
+    return {used: row ? parseInt(row[1], 10) || 0 : 0, extra: row ? parseInt(row[2], 10) || 0 : 0, stop: !!row && /^(true|نعم|x|1|yes|موقوف|إيقاف)$/i.test(row[3] || '')};
+  }
+  async function crPost(what) {
+    const b = new URLSearchParams(); b.set(CREDIT.eCode, CODE.code); b.set(CREDIT.eFile, String(what || '').slice(0, 150));
+    await fetch(CREDIT.form, {method: 'POST', mode: 'no-cors', body: b});
   }
   function crApply(j) {
     if (!j || !CODE) return;
-    if (j.stopped) return crStop();
-    if (j.err) { CR = Object.assign(CR || {}, {err: true}); return crShow(); }
-    CR = {ready: true, unl: !!j.unl, left: j.left == null ? null : Math.max(0, +j.left), total: +j.credit || 0};
+    if (j.stop) return crStop();
+    const used = Math.max(j.used, crLocal()), total = CODE.credit + j.extra;
+    CR = {ready: true, unl: !CODE.credit, total, left: CODE.credit ? Math.max(0, total - used) : null};
     crShow();
   }
   function crShow() {
@@ -164,7 +178,7 @@
   function crRefresh() {
     if (!crOn()) return Promise.resolve();
     if (!crBusy) crBusy = (async () => {
-      try { await crFlush(); crApply(await crCall('bal')); }
+      try { await crFlush(); crApply(await crSheet()); }
       catch (e) { CR = Object.assign(CR || {ready: false}, {err: true}); crShow(); }
       finally { crBusy = null; }
     })();
@@ -179,14 +193,15 @@
     crShow(); crSpend(what); return true;
   }
   async function crSpend(what) {
-    try { const j = await crCall('use', what); if (j.stopped) return crStop(); if (j.ok === false && j.left === 0) { CR.left = 0; crShow(); } else if (j.ok) crApply(j); }
+    const m = LSJ.get('cused') || {}; m[CODE.code] = (m[CODE.code] || 0) + 1; LSJ.set('cused', m);
+    try { await crPost(what); }
     catch (e) { const P = LSJ.get('cpend') || []; P.push({c: CODE.code, w: what}); LSJ.set('cpend', P.slice(-100)); }
   }
   async function crFlush() {
     const P = LSJ.get('cpend') || [], mine = P.filter(x => x.c === CODE.code); if (!mine.length) return;
     LSJ.set('cpend', P.filter(x => x.c !== CODE.code));
     for (let i = 0; i < mine.length; i++) {
-      try { await crCall('use', mine[i].w + ' (مؤجل)'); }
+      try { await crPost(mine[i].w + ' (مؤجل)'); }
       catch (e) { LSJ.set('cpend', (LSJ.get('cpend') || []).concat(mine.slice(i))); throw e; }
     }
   }
@@ -196,12 +211,14 @@
     codeForm('أوقف مدير البرنامج هذا الرمز. تواصل معه، أو اطلب اشتراكًا جديدًا.');
   }
   function crInit() {
-    CR = null; crBusy = null; window.APPX.setNoCred(false);
+    CR = null; crBusy = null; clearInterval(crTimer); window.APPX.setNoCred(false);
     window.APPX.setGuard(CODE ? 'معاينة — ' + fmt(CODE.code) : '');
     if (!CODE) return window.APPX.setCGate(null);
     if (!SITE && CODE.credit) return window.APPX.setCGate(() => `التنزيل والطباعة والنسخ برمزك متاحة من رابط الموقع: ${SITE_URL}`);
+    clearInterval(crTimer);
     if (!crOn()) return window.APPX.setCGate(null);
     window.APPX.setCGate(crGate); crRefresh();
+    crTimer = setInterval(() => { if (crOn()) crRefresh(); }, 4 * 60 * 1000); /* لالتقاط الشحن والإيقاف أثناء العمل */
   }
 
   function welcome() {
@@ -350,7 +367,7 @@ ${(q => `<fieldset><legend>الفصول الدراسية</legend><div class="gch
     if (!L.length) return '<p class="admnote">لم تُنشئ رموزًا بعد.</p>';
     return L.map(([c, d]) => { const ex = curM > d.exp, off = d.revoked === true, live = REVOKED.includes(c);
       const st = live ? ['off', 'موقوف'] : off ? ['off', 'موقوف — يسري بعد تحديث البرنامج'] : ex ? ['off', 'منتهي'] : ['on', 'فعّال'];
-      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(pText(d))} — حتى نهاية ${esc(monthName(d.exp))}${d.credit ? ` — رصيد ${esc(crText(+d.credit))}` : ''}</div></div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
+      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(pText(d))} — حتى نهاية ${esc(monthName(d.exp))}${d.credit ? ` — رصيد ${esc(crText(+d.credit))}` : ''} — مفتاح الجدول <bdi dir="ltr">${esc(crKey(c))}</bdi></div></div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
 <button type="button" class="b" data-a="ccopy" data-c="${esc(c)}">نسخ رسالة الدعوة</button>${off || live ? '' : `<button type="button" class="b dng" data-a="crev" data-c="${esc(c)}">إيقاف</button>`}<button type="button" class="b" data-a="cdel" data-c="${esc(c)}">حذف من السجل</button></div></div>`; }).join('');
   }
 
@@ -385,7 +402,7 @@ ${admMsg ? `<p class="gerr" role="alert">${esc(admMsg)}</p>` : ''}
 <h3 style="margin-top:14px">الطلبات</h3>${subRows(nm)}</div>
 <div class="admbox"><h3>رموز الدخول للمعلمين دون حساب Claude</h3>
 <p class="admnote">أنشئ رمزًا لكل مدرسة أو مجموعة أو معلم، ثم أرسل رسالة الدعوة. يفتح المعلم الرابط ويكتب الرمز فقط. لكي يفتح المعلمون الرابط دون حساب، اختر «Anyone with the link» من زر المشاركة في Claude.</p>
-${!CREDIT_URL ? '<p class="gerr">خدمة الأرصدة لم تُربط بعد: يُحفظ الرصيد في الرمز، لكنه لا يُخصم حتى ربط جدول الأرصدة.</p>' : `<p class="admnote">رصيد كل رمز يُتابَع في ${SHEET_URL ? `<a href="${esc(SHEET_URL)}" target="_blank" rel="noopener">جدول الأرصدة</a>` : 'جدول الأرصدة في Google'}: لشحن رمز عدّل عمود «الرصيد»، ولإيقافه فورًا في رابط الموقع ضع علامة في عمود «إيقاف». يظهر الرمز في الجدول عند أول دخول به.</p>`}
+${!CREDIT_ON ? '<p class="gerr">خدمة الأرصدة لم تُربط بعد: يُحفظ الرصيد في الرمز، لكنه لا يُخصم حتى ربط جدول الأرصدة.</p>' : `<p class="admnote">تُتابَع الأرصدة في ${SHEET_URL ? `<a href="${esc(SHEET_URL)}" target="_blank" rel="noopener">جدول الأرصدة</a>` : 'جدول الأرصدة في Google'}، في ورقة «الأرصدة»: يظهر كل رمز بـ«مفتاح الجدول» (آخر 6 خانات منه) عند أول تنزيل به. للشحن اكتب عدد التنزيلات في عمود «رصيد إضافي»، وللإيقاف اكتب «نعم» في عمود «إيقاف». تسري التعديلات خلال نحو 5 دقائق.</p>`}
 <div class="ued" data-new="1">${PRE ? `<p class="gok">النموذج معبأ من طلب اشتراك ${esc(PRE.label)}. راجع الصلاحيات ثم اضغط «إنشاء الرمز». <button type="button" class="b" data-a="sclear">إلغاء التعبئة</button></p>` : ''}<label style="display:block;font-weight:700;margin-bottom:4px" for="cLab">وصف الرمز (لسجلك فقط)</label><input type="text" id="cLab" maxlength="80" placeholder="مثال: معلمو مدرسة النور — الحلقة الثانية" value="${PRE ? esc(PRE.label) : ''}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c8cfdc;border-radius:8px;font:inherit;margin-bottom:10px">
 ${permFields(preset('teacher', PRE ? PRE.grades : []))}
 <fieldset><legend>صلاحية الرمز حتى</legend><select name="exp" aria-label="مدة صلاحية الرمز">${expOpts()}</select></fieldset>
