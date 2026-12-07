@@ -117,12 +117,12 @@
   /* ---------- الحالة والواجهة ---------- */
   let user = null, db = null, ME = null, isAdmin = false, entered = false, roleLabel = '', CODE = null;
   const gate = $1('#gate'), gbody = $1('#gateBody'), who = $1('#who'), adm = $1('#adm');
-  const setGate = html => { gbody.innerHTML = html; gate.hidden = false; };
+  const setGate = html => { gbody.innerHTML = html; gate.hidden = false; document.body.classList.add('gated'); };
   const signedIn = () => !!(ME && ME.id);
   const meHead = label => signedIn() ? `<div class="guser"><img alt="" src="${esc(ME.avatarUrl)}"><div><b>${esc(ME.name || 'مستخدم')}</b><span>${esc(label)}</span></div></div>` : `<div class="guser"><div><b>دخول برمز</b><span>${esc(label)}</span></div></div>`;
 
   function enter() {
-    entered = true; gate.hidden = true; render(); showWho();
+    entered = true; gate.hidden = true; document.body.classList.remove('gated'); render(); showWho();
     const f = document.querySelector('#grade button:not([hidden])'); if (f) f.focus();
   }
   function lock() { entered = false; inSub = false; adm.hidden = true; who.hidden = true; document.body.style.overflow = ''; welcome(); }
@@ -493,7 +493,7 @@ ${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الك
     if (SITE) { ME = {id: null}; db = null; return decide(); }
     if (!window.claude || typeof window.claude.use !== 'function') {
       /* وضع محلي (ملف مفتوح خارج Claude): لا تحقق من الهوية */
-      setP(FULL()); gate.hidden = true; entered = true; render(); showWho(); return;
+      setP(FULL()); gate.hidden = true; document.body.classList.remove('gated'); entered = true; render(); showWho(); return;
     }
     const timer = setTimeout(() => { if (!ME) { ME = {id: null}; decide(); } }, 10000);
     const safe = p => Promise.resolve(p).then(x => x, () => null);
