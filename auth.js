@@ -16,7 +16,8 @@
   /* خدمة الأرصدة (Google Apps Script مرتبط بجدول Google) ورابط الجدول للمدير. فارغان = الرصيد غير مفعّل */
   /* خدمة الأرصدة في Google: نموذج يُرسَل إليه كل تنزيل (الرمز، الملف)، وورقة «الأرصدة» منشورة بصيغة CSV
      أعمدتها: المفتاح (آخر 6 خانات من الرمز)، المستهلك، رصيد إضافي، إيقاف. فارغة = الرصيد غير مفعّل */
-  const CREDIT = {form: '', eCode: '', eFile: '', csv: ''};
+  const CREDIT = {form: 'https://docs.google.com/forms/d/e/1FAIpQLSfEDL7XZYZO66J6uXiRohaGQYhnOiNGbB3heNczxAVOPs7WqA/formResponse', eCode: 'entry.446962634', eFile: 'entry.1900712466',
+    csv: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTlEYxEWOdEU4hEEUUjud7CqXQngQkeGh7Z0ho98N1FefHAGa9nYbiE89lp1XP9iCQIZtIl8ZE3p8nx/pub?gid=0&single=true&output=csv'};
   const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1-KZCKftWArQwILkj8fWKGPPlJldBHAvcSrj3jRDliC0/edit';
   const CREDIT_ON = !!(CREDIT.form && CREDIT.eCode && CREDIT.eFile && CREDIT.csv);
   const crKey = c => String(c || '').slice(-6);
