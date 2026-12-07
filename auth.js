@@ -150,12 +150,15 @@
   let CR = null, crBusy = null, crTimer = 0;
   const crOn = () => !!(CODE && CODE.ver === 3 && SITE && CREDIT_ON);
   const crLocal = () => (LSJ.get('cused') || {})[CODE.code] || 0;
+  /* أوقات الخصم في هذا الجهاز: ما بعد آخر قراءة للجدول لم يدخل في عدّه بعد */
+  const crSince = t => ((LSJ.get('clog') || {})[CODE.code] || []).filter(x => x >= t).length;
   async function crSheet() {
+    const at = Date.now();
     const r = await fetch(CREDIT.csv + (CREDIT.csv.includes('?') ? '&' : '?') + 't=' + Date.now(), {cache: 'no-store'});
     if (!r.ok) throw new Error('http ' + r.status);
     const k = crKey(CODE.code), cell = x => String(x || '').trim().replace(/^"|"$/g, '').trim();
     const row = (await r.text()).split(/\r?\n/).map(l => l.split(',').map(cell)).find(x => x[0].toUpperCase() === k);
-    return {used: row ? parseInt(row[1], 10) || 0 : 0, extra: row ? parseInt(row[2], 10) || 0 : 0, stop: !!row && /^(true|نعم|x|1|yes|موقوف|إيقاف)$/i.test(row[3] || '')};
+    return {at, used: row ? parseInt(row[1], 10) || 0 : 0, extra: row ? parseInt(row[2], 10) || 0 : 0, stop: !!row && /^(true|نعم|x|1|yes|موقوف|إيقاف)$/i.test(row[3] || '')};
   }
   async function crPost(what) {
     const b = new URLSearchParams(); b.set(CREDIT.eCode, CODE.code); b.set(CREDIT.eFile, String(what || '').slice(0, 150));
@@ -164,17 +167,19 @@
   function crApply(j) {
     if (!j || !CODE) return;
     if (j.stop) return crStop();
-    const used = Math.max(j.used, crLocal()), total = CODE.credit + j.extra;
-    CR = {ready: true, unl: !CODE.credit, total, left: CODE.credit ? Math.max(0, total - used) : null};
+    /* المتبقي يُحسب عند كل استعمال من عدد الجدول وعدد هذا الجهاز (المشترك بين تبويباته) */
+    CR = {ready: true, unl: !CODE.credit, total: CODE.credit + j.extra, srv: j.used, at: j.at};
     crShow();
   }
+  /* المستهلك = الأكبر بين (عدد الجدول + ما خُصم هنا بعد قراءته) وكل ما خُصم في هذا الجهاز */
+  const crLeft = () => CR && CR.ready && !CR.unl ? Math.max(0, CR.total - Math.max(CR.srv + crSince(CR.at), crLocal())) : null;
   function crShow() {
     const on = crOn(), b = $1('#crB'), g = $1('#gCr');
     const t = !CODE ? '' : !on ? (!SITE && CODE.credit ? `رصيد هذا الرمز ${crText(CODE.credit)}، ويُستخدم من رابط الموقع: ${SITE_URL}` : '')
-      : CR && CR.ready ? (CR.unl ? '' : `رصيد التنزيل: ${CR.left} من ${CR.total}`) : !CODE.credit ? '' : CR && CR.err ? 'تعذّر التحقق من رصيد التنزيل؛ تحقق من الاتصال بالإنترنت.' : 'رصيد التنزيل: جارٍ التحقق…';
+      : CR && CR.ready ? (CR.unl ? '' : `رصيد التنزيل: ${crLeft()} من ${CR.total}`) : !CODE.credit ? '' : CR && CR.err ? 'تعذّر التحقق من رصيد التنزيل؛ تحقق من الاتصال بالإنترنت.' : 'رصيد التنزيل: جارٍ التحقق…';
     if (b) { b.textContent = t.replace(/؛.*$/, ''); b.hidden = !t || !on; }
     if (g) { g.textContent = t ? t + (on && CR && CR.ready && !CR.unl ? '. كل تنزيل أو طباعة PDF أو نسخ ورقة يخصم نقطة.' : '') : ''; g.hidden = !t; }
-    window.APPX.setNoCred(on && !!CR && CR.ready && !CR.unl && CR.left <= 0);
+    window.APPX.setNoCred(on && !!CR && CR.ready && !CR.unl && crLeft() <= 0);
   }
   function crRefresh() {
     if (!crOn()) return Promise.resolve();
@@ -189,12 +194,12 @@
     /* رمز بلا حد: لا يُمنع إذا تعذّر الاتصال؛ يُسجَّل الاستخدام لاحقًا */
     if ((!CR || !CR.ready) && !CODE.credit) { crRefresh(); crSpend(what); return true; }
     if (!CR || !CR.ready) { crRefresh(); return CR && CR.err ? 'تعذّر الاتصال بخدمة الرصيد. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.' : 'جارٍ التحقق من رصيدك… حاول بعد لحظات.'; }
-    if (!CR.unl && CR.left <= 0) return 'نفد رصيد التنزيل. اطلب رصيدًا جديدًا من زر «اشتراك» في شاشة الدخول.';
-    if (!CR.unl) CR.left--;
-    crShow(); crSpend(what); return true;
+    if (!CR.unl && crLeft() <= 0) { crRefresh(); return 'نفد رصيد التنزيل. اطلب رصيدًا جديدًا من زر «اشتراك» في شاشة الدخول.'; }
+    crSpend(what); crShow(); return true;
   }
   async function crSpend(what) {
     const m = LSJ.get('cused') || {}; m[CODE.code] = (m[CODE.code] || 0) + 1; LSJ.set('cused', m);
+    const L = LSJ.get('clog') || {}; L[CODE.code] = (L[CODE.code] || []).concat(Date.now()).slice(-200); LSJ.set('clog', L);
     try { await crPost(what); }
     catch (e) { const P = LSJ.get('cpend') || []; P.push({c: CODE.code, w: what}); LSJ.set('cpend', P.slice(-100)); }
   }
@@ -211,15 +216,18 @@
     if (entered) { entered = false; who.hidden = true; }
     codeForm('أوقف مدير البرنامج هذا الرمز. تواصل معه، أو اطلب اشتراكًا جديدًا.');
   }
+  /* تحديث الرصيد عند العودة إلى التبويب، وعند الاستعمال في تبويب آخر، وعند الضغط على زر مقفل لنفاد الرصيد */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && crOn()) crRefresh(); });
+  window.addEventListener('storage', e => { if ((e.key === 'cused' || e.key === 'clog') && crOn()) crShow(); });
   function crInit() {
-    CR = null; crBusy = null; clearInterval(crTimer); window.APPX.setNoCred(false);
+    CR = null; crBusy = null; clearInterval(crTimer); window.APPX.setNoCred(false); window.APPX.setCRefresh(null);
     window.APPX.setGuard(CODE ? 'معاينة — ' + fmt(CODE.code) : '');
     if (!CODE) return window.APPX.setCGate(null);
     if (!SITE && CODE.credit) return window.APPX.setCGate(() => `التنزيل والطباعة والنسخ برمزك متاحة من رابط الموقع: ${SITE_URL}`);
     clearInterval(crTimer);
     if (!crOn()) return window.APPX.setCGate(null);
-    window.APPX.setCGate(crGate); crRefresh();
-    crTimer = setInterval(() => { if (crOn()) crRefresh(); }, 4 * 60 * 1000); /* لالتقاط الشحن والإيقاف أثناء العمل */
+    window.APPX.setCGate(crGate); window.APPX.setCRefresh(() => crRefresh()); crRefresh();
+    crTimer = setInterval(() => { if (crOn()) crRefresh(); }, 2 * 60 * 1000); /* لالتقاط الشحن والإيقاف أثناء العمل */
   }
 
   function welcome() {
