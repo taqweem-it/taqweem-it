@@ -67,15 +67,15 @@
   const monthName = i => monthEnd(i).toLocaleDateString('ar-OM', {month: 'long', year: 'numeric'});
   let hkey = null;
   /* الإصدار 1: 12 خانة (40 بتًا للصلاحيات). الإصدار 2: 16 خانة (60 بتًا) تضيف الفصول والوحدات والمستويات والميزات */
-  async function check20(payload, nb = 5, ver = 0) {
+  async function check20(payload, nb = 5, ver = 0, extra = '') {
     if (!hkey) hkey = await crypto.subtle.importKey('raw', new Uint8Array(CKEY.match(/../g).map(h => parseInt(h, 16))), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
-    const off = ver ? 1 : 0, bytes = new Uint8Array(nb + off); if (ver) bytes[0] = ver;
+    const xb = new TextEncoder().encode(extra), off = ver ? 1 : 0, bytes = new Uint8Array(nb + off + xb.length); if (ver) bytes[0] = ver; bytes.set(xb, nb + off);
     let p = payload; for (let i = nb - 1; i >= 0; i--) { bytes[i + off] = Number(p & 255n); p >>= 8n; }
     const s = new Uint8Array(await crypto.subtle.sign('HMAC', hkey, bytes));
     return (BigInt(s[0]) << 12n) | (BigInt(s[1]) << 4n) | BigInt(s[2] >> 4);
   }
   const mask = (vals, all) => all.reduce((m, x, i) => m | (vals.includes(x) ? 1 << i : 0), 0);
-  async function makeCode(c) {
+  async function makeCode(c, ovrKey) {
     const k = cons(c); let p = 0n;
     const put = (v, n) => { p = (p << BigInt(n)) | BigInt(v & ((1 << n) - 1)); };
     put(RKEYS.indexOf(c.role), 2); put(mask(clean(c.grades), ALLG), 12); put(mask(c.tools, TOOLS.map(t => t[0])), 5);
@@ -83,16 +83,17 @@
     put(mask(k.sems, [1, 2]), 2); put(mask(k.units, ALLU), 6); put(mask(k.levels, [1, 2, 3]), 3);
     /* الإصدار 3 (16 خانة): مثل الإصدار 2، وآخر 12 بتًا = رقم عشوائي (6) + الرصيد ÷ 10 (6؛ صفر = بلا حد) */
     put(c.exp, 7); put(GEN, 3); put(crypto.getRandomValues(new Uint8Array(1))[0], 6); put(Math.min(63, Math.round((+c.credit || 0) / 10)), 6);
-    let v = (p << 20n) | await check20(p, 8, 3), out = '';
+    /* ovrKey: «صلاحيات معدّلة» لرمز قائم (الإصدار 4، مربوطة بمفتاحه، ولا تصلح للدخول) */
+    let v = (p << 20n) | await check20(p, 8, ovrKey ? 4 : 3, ovrKey || ''), out = '';
     for (let i = 0; i < 16; i++) { out = B32[Number(v & 31n)] + out; v >>= 5n; }
     return out;
   }
-  async function readCode(s) {
+  async function readCode(s, ovrKey) {
     const c = norm(s);
     if ((c.length !== 12 && c.length !== 16) || [...c].some(ch => !B32.includes(ch))) return {err: 'الرمز يتكون من 16 خانة (أرقام وحروف إنجليزية)، أو 12 خانة في الرموز القديمة. تحقق من كتابته.'};
     let v = 0n; for (const ch of c) v = (v << 5n) | BigInt(B32.indexOf(ch));
     const p = v >> 20n, ck = v & 0xFFFFFn, v2 = c.length === 16;
-    const ver = !v2 ? (ck === await check20(p) ? 1 : 0) : ck === await check20(p, 8, 3) ? 3 : ck === await check20(p, 8, 2) ? 2 : 0;
+    const ver = ovrKey ? (v2 && ck === await check20(p, 8, 4, ovrKey) ? 3 : 0) : !v2 ? (ck === await check20(p) ? 1 : 0) : ck === await check20(p, 8, 3) ? 3 : ck === await check20(p, 8, 2) ? 2 : 0;
     if (!ver) return {err: 'الرمز غير صحيح. تحقق من كتابته، أو اطلب رمزًا جديدًا من مدير البرنامج.'};
     const bits = (sh, n) => Number((p >> BigInt(sh)) & ((1n << BigInt(n)) - 1n));
     const from = (m, all) => all.filter((x, i) => m & (1 << i));
@@ -123,7 +124,7 @@
   /* ---------- الحالة والواجهة ---------- */
   let user = null, db = null, ME = null, isAdmin = false, entered = false, roleLabel = '', CODE = null;
   const gate = $1('#gate'), gbody = $1('#gateBody'), who = $1('#who'), adm = $1('#adm');
-  const setGate = html => { gbody.innerHTML = html; gate.hidden = false; document.body.classList.add('gated'); };
+  const setGate = html => { gbody.innerHTML = html; gate.hidden = false; gate.dataset.screen = ''; document.body.classList.add('gated'); };
   const signedIn = () => !!(ME && ME.id);
   const meHead = label => signedIn() ? `<div class="guser"><img alt="" src="${esc(ME.avatarUrl)}"><div><b>${esc(ME.name || 'مستخدم')}</b><span>${esc(label)}</span></div></div>` : `<div class="guser"><div><b>دخول برمز</b><span>${esc(label)}</span></div></div>`;
 
@@ -158,11 +159,22 @@
     if (!r.ok) throw new Error('http ' + r.status);
     const k = crKey(CODE.code), cell = x => String(x || '').trim().replace(/^"|"$/g, '').trim();
     const row = (await r.text()).split(/\r?\n/).map(l => l.split(',').map(cell)).find(x => x[0].toUpperCase() === k);
-    return {at, used: row ? parseInt(row[1], 10) || 0 : 0, extra: row ? parseInt(row[2], 10) || 0 : 0, stop: !!row && /^(true|نعم|x|1|yes|موقوف|إيقاف)$/i.test(row[3] || '')};
+    return {at, used: row ? parseInt(row[1], 10) || 0 : 0, extra: row ? parseInt(row[2], 10) || 0 : 0, stop: !!row && /^(true|نعم|x|1|yes|موقوف|إيقاف)$/i.test(row[3] || ''), ovr: row ? row[4] || '' : ''};
   }
   async function crPost(what) {
     const b = new URLSearchParams(); b.set(CREDIT.eCode, CODE.code); b.set(CREDIT.eFile, String(what || '').slice(0, 150));
     await fetch(CREDIT.form, {method: 'POST', mode: 'no-cors', body: b});
+  }
+  /* «صلاحيات معدّلة» من عمود E في ورقة «الأرصدة»: تُطبَّق على الرمز نفسه دون تغييره (تُحفظ في المتصفح لتظهر فور الدخول التالي) */
+  async function crOverride(str) {
+    if (!CODE) return;
+    const k = crKey(CODE.code), M = LSJ.get('covr') || {};
+    const o = str ? await readCode(str, k) : null, ok = o && !o.err;
+    if ((CODE.ovrStr || '') === (ok ? norm(str) : '')) return;
+    if (ok) { CODE.ovrStr = norm(str); M[CODE.code] = CODE.ovrStr; setP(o.perm); roleLabel = roleName(o.role) + ' (برمز)'; }
+    else { CODE.ovrStr = ''; delete M[CODE.code]; setP(CODE.perm); roleLabel = roleName(CODE.role) + ' (برمز)'; }
+    LSJ.set('covr', M);
+    if (entered) { render(); showWho(); } else if (gate.dataset.screen === 'welcome') welcome();
   }
   function crApply(j) {
     if (!j || !CODE) return;
@@ -184,7 +196,7 @@
   function crRefresh() {
     if (!crOn()) return Promise.resolve();
     if (!crBusy) crBusy = (async () => {
-      try { await crFlush(); crApply(await crSheet()); }
+      try { await crFlush(); const j = await crSheet(); if (!j.stop) await crOverride(j.ovr); crApply(j); }
       catch (e) { CR = Object.assign(CR || {ready: false}, {err: true}); crShow(); }
       finally { crBusy = null; }
     })();
@@ -226,14 +238,16 @@
     if (!SITE && CODE.credit) return window.APPX.setCGate(() => `التنزيل والطباعة والنسخ برمزك متاحة من رابط الموقع: ${SITE_URL}`);
     clearInterval(crTimer);
     if (!crOn()) return window.APPX.setCGate(null);
-    window.APPX.setCGate(crGate); window.APPX.setCRefresh(() => crRefresh()); crRefresh();
+    window.APPX.setCGate(crGate); window.APPX.setCRefresh(() => crRefresh());
+    const cached = (LSJ.get('covr') || {})[CODE.code]; CODE.ovrStr = '';
+    (cached ? crOverride(cached) : Promise.resolve()).then(() => crRefresh());
     crTimer = setInterval(() => { if (crOn()) crRefresh(); }, 2 * 60 * 1000); /* لالتقاط الشحن والإيقاف أثناء العمل */
   }
 
   function welcome() {
     const sum = isAdmin ? 'كل الصفوف والأدوات، وإدارة المستخدمين.' : `${pText(PERM)}؛ ${PERM.tools.length} من 5 أدوات.`;
     setGate(`${meHead(roleLabel)}<p>أهلًا بك. صلاحياتك: ${esc(sum)}</p>${CODE ? `<p class="gnote">صلاحية الرمز حتى نهاية ${esc(monthName(CODE.exp))}.</p>` : ''}${CODE && (crOn() || (!SITE && CODE.credit)) ? '<p class="gnote" id="gCr"></p>' : ''}<button type="button" class="gbtn" id="gEnter">الدخول إلى البرنامج</button>${isAdmin ? '' : SUBBTN}${CODE ? '<button type="button" class="gbtn sec" id="gOut">الخروج من هذا الرمز</button>' : ''}`);
-    $1('#gEnter').onclick = enter; $1('#gEnter').focus(); wireSub(welcome); crShow();
+    $1('#gEnter').onclick = enter; $1('#gEnter').focus(); wireSub(welcome); crShow(); gate.dataset.screen = 'welcome';
     if (CODE) $1('#gOut').onclick = () => { LS.set(''); CODE = null; crInit(); setP(NOPERM()); decide(); };
   }
 
@@ -339,7 +353,7 @@ ${signedIn() ? '<button type="button" class="gbtn sec" id="gBack">طلب صلا�
   }
 
   /* ---------- لوحة المدير ---------- */
-  let ACL = {}, REQ = {}, CODES = {}, SUBS = {}, OPEN = null, HITS = [], subbed = false, admMsg = '', NEWC = null, PRE = null;
+  let ACL = {}, REQ = {}, CODES = {}, SUBS = {}, OPEN = null, HITS = [], subbed = false, admMsg = '', NEWC = null, PRE = null, NEWO = null;
   function openAdm() {
     adm.hidden = false; document.body.style.overflow = 'hidden';
     if (!subbed) {
@@ -381,8 +395,8 @@ ${(q => `<fieldset><legend>الفصول الدراسية</legend><div class="gch
     if (!L.length) return '<p class="admnote">لم تُنشئ رموزًا بعد.</p>';
     return L.map(([c, d]) => { const ex = curM > d.exp, off = d.revoked === true, live = REVOKED.includes(c);
       const st = d.replacedBy ? ['off', 'استُبدل بالرمز ' + fmt(String(d.replacedBy))] : live ? ['off', 'موقوف'] : off ? ['off', 'موقوف — يسري بعد إيقافه فعليًا'] : ex ? ['off', 'منتهي'] : ['on', 'فعّال'];
-      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(pText(d))} — حتى نهاية ${esc(monthName(d.exp))}${d.credit ? ` — رصيد ${esc(crText(+d.credit))}` : ''} — مفتاح الجدول <bdi dir="ltr">${esc(crKey(c))}</bdi></div></div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
-${off || live || ex ? '' : `<button type="button" class="b" data-a="cedit" data-c="${esc(c)}">تعديل الصلاحيات</button>`}<button type="button" class="b" data-a="ccopy" data-c="${esc(c)}">نسخ رسالة الدعوة</button>${off || live ? '' : `<button type="button" class="b dng" data-a="crev" data-c="${esc(c)}">إيقاف</button>`}<button type="button" class="b" data-a="cdel" data-c="${esc(c)}">حذف من السجل</button></div></div>`; }).join('');
+      return `<div class="urow"><div class="uhd"><div><div class="un" dir="ltr" style="text-align:right;letter-spacing:.08em">${esc(fmt(c))}</div><div class="ur">${esc(d.label || 'بلا وصف')} — ${esc(roleName(d.role))} — ${esc(pText(d))} — حتى نهاية ${esc(monthName(d.exp))}${d.credit ? ` — رصيد ${esc(crText(+d.credit))}` : ''} — مفتاح الجدول <bdi dir="ltr">${esc(crKey(c))}</bdi></div>${d.ovr ? `<div class="ur">صلاحيات معدّلة — رمز الصلاحيات <bdi dir="ltr">${esc(fmt(String(d.ovr)))}</bdi> (يُلصق في عمود E لمفتاح <bdi dir="ltr">${esc(crKey(c))}</bdi>)</div>` : ''}</div><span class="sp"></span><span class="pill2 ${st[0]}">${st[1]}</span>
+${off || live || ex ? '' : `<button type="button" class="b" data-a="cedit" data-c="${esc(c)}">تعديل الصلاحيات</button>`}${d.ovr && !off ? `<button type="button" class="b" data-a="ocopy" data-c="${esc(c)}">نسخ رمز الصلاحيات</button>` : ''}<button type="button" class="b" data-a="ccopy" data-c="${esc(c)}">نسخ رسالة الدعوة</button>${off || live ? '' : `<button type="button" class="b dng" data-a="crev" data-c="${esc(c)}">إيقاف</button>`}<button type="button" class="b" data-a="cdel" data-c="${esc(c)}">حذف من السجل</button></div></div>`; }).join('');
   }
 
   /* كل طلبات الاشتراك: المسجلة من واتساب (subs/…) والمرسلة من حسابات Claude (requests/… بنوع sub)، مفهرسة بمسار المستند */
@@ -417,11 +431,13 @@ ${admMsg ? `<p class="gerr" role="alert">${esc(admMsg)}</p>` : ''}
 <div class="admbox"><h3>رموز الدخول للمعلمين دون حساب Claude</h3>
 <p class="admnote">أنشئ رمزًا لكل مدرسة أو مجموعة أو معلم، ثم أرسل رسالة الدعوة. يفتح المعلم الرابط ويكتب الرمز فقط. لكي يفتح المعلمون الرابط دون حساب، اختر «Anyone with the link» من زر المشاركة في Claude.</p>
 ${!CREDIT_ON ? '<p class="gerr">خدمة الأرصدة لم تُربط بعد: يُحفظ الرصيد في الرمز، لكنه لا يُخصم حتى ربط جدول الأرصدة.</p>' : `<p class="admnote">تُتابَع الأرصدة في ${SHEET_URL ? `<a href="${esc(SHEET_URL)}" target="_blank" rel="noopener">جدول الأرصدة</a>` : 'جدول الأرصدة في Google'}، في ورقة «الأرصدة»: يظهر كل رمز بـ«مفتاح الجدول» (آخر 6 خانات منه) عند أول تنزيل به. للشحن اكتب عدد التنزيلات في عمود «رصيد إضافي»، وللإيقاف اكتب «نعم» في عمود «إيقاف». تسري التعديلات خلال نحو 5 دقائق.</p>`}
-<div class="ued" data-new="1">${PRE && PRE.code ? `<p class="gok">تعديل صلاحيات الرمز <bdi dir="ltr">${esc(fmt(PRE.code))}</bdi>: الرمز يحمل صلاحياته في داخله فلا يتغيّر بعد إنشائه، لذلك يُنشأ رمز بديل بالصلاحيات المعدّلة ويُعلَّم القديم «مستبدلًا». عدّل ما تريد ثم اضغط «إنشاء الرمز البديل». <button type="button" class="b" data-a="sclear">إلغاء التعديل</button></p>` : PRE ? `<p class="gok">النموذج معبأ من طلب اشتراك ${esc(PRE.label)}. راجع الصلاحيات ثم اضغط «إنشاء الرمز». <button type="button" class="b" data-a="sclear">إلغاء التعبئة</button></p>` : ''}<label style="display:block;font-weight:700;margin-bottom:4px" for="cLab">وصف الرمز (لسجلك فقط)</label><input type="text" id="cLab" maxlength="80" placeholder="مثال: معلمو مدرسة النور — الحلقة الثانية" value="${PRE ? esc(PRE.label) : ''}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c8cfdc;border-radius:8px;font:inherit;margin-bottom:10px">
+<div class="ued" data-new="1">${PRE && PRE.code ? `<p class="gok">تعديل صلاحيات الرمز <bdi dir="ltr">${esc(fmt(PRE.code))}</bdi>: عدّل ما تريد ثم اضغط «حفظ التعديل»: يبقى رمز المعلم كما هو، ويصله التعديل في رابط الموقع بعد لصقه في جدول الأرصدة. أو أنشئ رمزًا بديلًا إن لم يُستعمل الرمز بعد. <button type="button" class="b" data-a="sclear">إلغاء التعديل</button></p>` : PRE ? `<p class="gok">النموذج معبأ من طلب اشتراك ${esc(PRE.label)}. راجع الصلاحيات ثم اضغط «إنشاء الرمز». <button type="button" class="b" data-a="sclear">إلغاء التعبئة</button></p>` : ''}<label style="display:block;font-weight:700;margin-bottom:4px" for="cLab">وصف الرمز (لسجلك فقط)</label><input type="text" id="cLab" maxlength="80" placeholder="مثال: معلمو مدرسة النور — الحلقة الثانية" value="${PRE ? esc(PRE.label) : ''}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c8cfdc;border-radius:8px;font:inherit;margin-bottom:10px">
 ${permFields(PRE && PRE.rec ? Object.assign(preset(PRE.rec.role || 'teacher', PRE.rec.grades), PRE.rec) : preset('teacher', PRE ? PRE.grades : []))}
 <fieldset><legend>صلاحية الرمز حتى</legend><select name="exp" aria-label="مدة صلاحية الرمز">${expOpts(PRE && PRE.rec ? +PRE.rec.exp : null)}</select></fieldset>
 <fieldset><legend>رصيد التنزيل (الاشتراك)</legend><select name="credit" aria-label="رصيد التنزيل">${[0, ...CREDITS].map(n => `<option value="${n}"${n === (PRE && PRE.rec ? +PRE.rec.credit || 0 : 50) ? ' selected' : ''}>${n ? n + ' تنزيلًا' : 'بلا حد'}</option>`).join('')}</select> <span class="admnote">كل تنزيل أو طباعة PDF أو نسخ ورقة يخصم نقطة. يُحسب في رابط الموقع.</span></fieldset>
-<div class="uact"><button type="button" class="b pri" data-a="cnew">${PRE && PRE.code ? 'إنشاء الرمز البديل' : 'إنشاء الرمز'}</button></div>
+<div class="uact">${PRE && PRE.code ? '<button type="button" class="b pri" data-a="covr">حفظ التعديل (يبقى الرمز نفسه)</button><button type="button" class="b" data-a="cnew">إنشاء رمز بديل بدلًا من ذلك</button>' : '<button type="button" class="b pri" data-a="cnew">إنشاء الرمز</button>'}</div>
+${PRE && PRE.code ? '<p class="admnote">مدة الصلاحية والرصيد لا يتغيران مع «حفظ التعديل»؛ للرصيد استخدم عمود «رصيد إضافي» في جدول الأرصدة.</p>' : ''}
+${NEWO ? `<div style="margin-top:12px;padding:12px;border:2px dashed #157f45;border-radius:10px;background:#fff"><p class="gok" style="margin-top:0">حُفظ تعديل صلاحيات الرمز <bdi dir="ltr">${esc(fmt(NEWO.c))}</bdi> في سجلك. ليصل إلى المعلم دون تغيير رمزه، الصق «رمز الصلاحيات» التالي في ورقة «الأرصدة»، في عمود E «صلاحيات معدّلة»، في صف المفتاح <b dir="ltr">${esc(crKey(NEWO.c))}</b>:</p><div dir="ltr" style="font-size:22px;font-weight:700;letter-spacing:.12em;text-align:center;margin:6px 0">${esc(fmt(NEWO.ovr))}</div><div class="uact"><button type="button" class="b pri" data-a="ocopy" data-c="${esc(NEWO.c)}">نسخ رمز الصلاحيات</button></div><p class="admnote">يسري خلال دقائق. لإلغاء التعديل امسح الخانة. «رمز الصلاحيات» لا يصلح للدخول، ولا يعمل إلا في صف مفتاحه. إن لم يظهر المفتاح في الورقة بعد (لم يُستعمل الرمز)، فأنشئ رمزًا بديلًا بدلًا من ذلك.</p></div>` : ''}
 ${NEWC ? `<div style="margin-top:12px;padding:12px;border:2px dashed #1d3fd6;border-radius:10px;background:#fff">${NEWC.old ? `<p class="gerr">أُنشئ الرمز البديل. لإيقاف الرمز القديم <bdi dir="ltr">${esc(fmt(NEWC.old))}</bdi> فعليًا: إن ظهر مفتاحه <bdi dir="ltr">${esc(crKey(NEWC.old))}</bdi> في ورقة «الأرصدة» فاكتب «نعم» في عمود «إيقاف»، وإلا فاطلب من Claude «حدّث قائمة الرموز الموقوفة».</p>` : ''}<div class="admnote">الرمز الجديد:</div><div dir="ltr" style="font-size:24px;font-weight:700;letter-spacing:.15em;text-align:center;margin:6px 0">${esc(fmt(NEWC.c))}</div><textarea readonly rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #c8cfdc;border-radius:8px" aria-label="رسالة الدعوة">${esc(invite(NEWC.c, NEWC.d))}</textarea><div class="uact"><button type="button" class="b pri" data-a="ccopy" data-c="${esc(NEWC.c)}">نسخ رسالة الدعوة</button></div></div>` : ''}</div>
 <h3 style="margin-top:14px">الرموز المُنشأة (${Object.keys(CODES).length})</h3>${codeRows()}
 ${anyRev ? '<p class="gerr">الرموز الموقوفة أو المستبدلة من هنا تبقى تعمل حتى تُوقَف فعليًا: الرمز الذي يظهر مفتاحه في ورقة «الأرصدة» اكتب له «نعم» في عمود «إيقاف»، ولغيره اطلب من Claude في المحادثة: «حدّث قائمة الرموز الموقوفة». وإلا بقي يعمل حتى تاريخ انتهائه.</p>' : ''}</div>
@@ -483,15 +499,28 @@ ${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الك
       for (let i = 0; i < 40 && CODES[code]; i++) code = await makeCode(d); /* رمز جديد لا يكرر رمزًا في السجل */
       const rec = Object.assign({label: d.label, role: d.role, grades: d.grades, tools: d.tools, key: d.key, export: d.export, print: d.print, edit: d.edit, exp: d.exp}, cons(d), {credit: d.credit, revoked: false, by: ME.id, at: new Date().toISOString()});
       try {
-        await db.doc('codes/' + code).set(rec); admMsg = ''; NEWC = {c: code, d: rec};
+        await db.doc('codes/' + code).set(rec); admMsg = ''; NEWC = {c: code, d: rec}; NEWO = null;
         if (PRE && SUBL().some(x => x[0] === PRE.sub)) { try { await db.doc(PRE.sub).update({status: 'done', newCode: code}); } catch (err) { /* يبقى الطلب جديدًا */ } }
         if (PRE && PRE.code && CODES[PRE.code]) { try { await db.doc('codes/' + PRE.code).update({revoked: true, replacedBy: code}); NEWC.old = PRE.code; } catch (err) { /* يبقى القديم فعّالًا في السجل */ } }
         PRE = null;
       } catch (err) { admMsg = failMsg(err); }
       return renderAdm();
     }
+    if (a === 'covr' && PRE && PRE.code && CODES[PRE.code]) {
+      const box = b.closest('.ued'), old = CODES[PRE.code], d = readEd(box);
+      d.exp = +old.exp; d.credit = +old.credit || 0; d.label = $1('#cLab').value.trim().slice(0, 80) || old.label || '';
+      if (!d.grades.length || !d.tools.length) { admMsg = 'اختر صفًا واحدًا وأداة واحدة على الأقل.'; return renderAdm(); }
+      b.disabled = true;
+      const ovr = await makeCode(d, crKey(PRE.code));
+      const upd = Object.assign({label: d.label, role: d.role, grades: d.grades, tools: d.tools, key: d.key, export: d.export, print: d.print, edit: d.edit}, cons(d), {ovr, ovrAt: new Date().toISOString()});
+      try { await db.doc('codes/' + PRE.code).update(upd); NEWO = {c: PRE.code, ovr}; NEWC = null; PRE = null; admMsg = ''; } catch (err) { admMsg = failMsg(err); }
+      await renderAdm();
+      const f = adm.querySelector('.ued[data-new]'); if (f && NEWO) f.scrollIntoView({behavior: 'smooth', block: 'end'});
+      return;
+    }
+    if (a === 'ocopy') { const o = (NEWO && NEWO.c === c ? NEWO.ovr : (CODES[c] || {}).ovr); if (o) copyText(fmt(String(o)), b); return; }
     if (a === 'cedit' && CODES[c]) {
-      PRE = {code: c, rec: CODES[c], label: CODES[c].label || ''}; NEWC = null; admMsg = ''; await renderAdm();
+      PRE = {code: c, rec: CODES[c], label: CODES[c].label || ''}; NEWC = null; NEWO = null; admMsg = ''; await renderAdm();
       const f = adm.querySelector('.ued[data-new]'); if (f) { f.scrollIntoView({behavior: 'smooth', block: 'start'}); const l = $1('#cLab'); if (l) l.focus({preventScroll: true}); }
       return;
     }
