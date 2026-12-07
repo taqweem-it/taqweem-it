@@ -342,13 +342,10 @@ body.gated>:not(#gate):not(script){display:none!important}
     <div class="exp">
       <button class="btn pri" id="dPaper">Word: ورقة الطالب</button>
       <button class="btn pri" id="dKey">Word: نموذج الإجابة</button>
-      <button class="btn" id="dHtml">ملف للطباعة (HTML)</button>
       <button class="btn site" id="pdfQ" hidden>حفظ PDF</button>
-      <button class="btn" id="cpy">نسخ النص</button>
       <button class="btn" id="wcQ">نسخ للصق في Word</button>
     </div>
     <p id="msg" class="msg" aria-live="polite"></p>
-    <textarea id="cpyBox" class="cpy" hidden readonly aria-label="نص الورقة للنسخ"></textarea>
   </aside>
 </main>
 <main class="wrap grid" id="papp" hidden>
@@ -383,13 +380,10 @@ body.gated>:not(#gate):not(script){display:none!important}
       <button class="btn pri" id="pdCard">Word: بطاقة المشروع</button>
       <button class="btn pri" id="pdForm">Word: استمارة التقييم</button>
       <button class="btn pri" id="pdRec">Word: كشف الرصد</button>
-      <button class="btn" id="pdHtml">ملف للطباعة (HTML)</button>
       <button class="btn site" id="pdfP" hidden>حفظ PDF</button>
-      <button class="btn" id="pcpy">نسخ النص</button>
       <button class="btn" id="wcP">نسخ للصق في Word</button>
     </div>
     <p class="msg" aria-live="polite"></p>
-    <textarea id="pcpyBox" class="cpy" hidden readonly aria-label="نص المشروع للنسخ"></textarea>
   </aside>
 </main>
 <main class="wrap grid" id="tapp" hidden>
@@ -405,7 +399,6 @@ body.gated>:not(#gate):not(script){display:none!important}
     <div id="tsheet" class="sheetwrap"></div>
     <div class="exp" id="texp"></div>
     <p class="msg" aria-live="polite"></p>
-    <textarea id="tcpyBox" class="cpy" hidden readonly aria-label="النص للنسخ"></textarea>
   </aside>
 </main>
 <footer class="wrap foot" id="foot"></footer>
@@ -847,7 +840,7 @@ const inGuard = e => document.body.classList.contains('guard') && e.target && e.
 }, true));
 /* رصيد التنزيل (رمز له رصيد في نسخة الموقع): كل تنزيل أو PDF أو نسخ = نقطة. البوابة CGATE يضبطها auth.js */
 let CGATE = null, NOCRED = false, CREFRESH = null;
-const EXPSEL = '#dPaper,#dKey,#dHtml,#pdfQ,#cpy,#wcQ,#pdCard,#pdForm,#pdRec,#pdHtml,#pdfP,#pcpy,#wcP,#texp button';
+const EXPSEL = '#dPaper,#dKey,#pdfQ,#wcQ,#pdCard,#pdForm,#pdRec,#pdfP,#wcP,#texp button';
 const CREDMSG = 'نفد رصيد التنزيل. اطلب رصيدًا جديدًا من زر «اشتراك» في شاشة الدخول.';
 function creditOk(what) { if (!CGATE) return true; const r = CGATE(String(what || '')); if (r === true) return true; lockTip(r); say(r); return false; }
 async function saveFile(name, data) {
@@ -872,15 +865,8 @@ async function saveFile(name, data) {
 const fname = (pre, ext) => { const l = lesson(); return `${pre} ص${gOf(l)} ف${l.bk.split('-')[1]} ${l.id} ${l.title}.${ext}`; };
 $('#dPaper').onclick = () => saveFile(fname('السؤال القصير', 'docx'), docxBlob(paperDocx(model())));
 $('#dKey').onclick = () => saveFile(fname('نموذج الإجابة', 'docx'), docxBlob(keyDocx(model())));
-$('#dHtml').onclick = () => saveFile(fname('السؤال القصير للطباعة', 'html'), exportHTML(model()));
 $('#wcQ').onclick = () => copyWord($('#sheet'));
 $('#pdfQ').onclick = () => printPDF(exportHTML(model()));
-$('#cpy').onclick = async () => {
-  if (!creditOk('نسخ النص: السؤال القصير')) return;
-  const t = plainText(model()), box = $('#cpyBox');
-  try { await navigator.clipboard.writeText(t); box.hidden = true; say('تم نسخ نص الورقة ونموذج الإجابة.'); }
-  catch (e) { box.value = t; box.hidden = false; box.focus(); box.select(); say('حدّد النص في المربع وانسخه يدويًا.'); }
-};
 
 /* ---------- الواجهة ---------- */
 function renderLessons() {
@@ -1407,15 +1393,8 @@ $('#pdCard').onclick = () => saveFile(pfname('بطاقة المشروع', 'docx'
 const pairName = (pre, M) => `${pre} ${M.pairs.map(R => R.name).join(' و')} ص${S.grade} ف${S.sem}.docx`;
 $('#pdForm').onclick = () => { const M = pmodel(); if (M.off) saveFile(pairName('استمارة تقييم', M), docxBlob(pairFormDocx(M), true)); else saveFile(pfname('استمارة تقييم المشروع', 'docx'), docxBlob(pformDocx(M))); };
 $('#pdRec').onclick = () => { const M = pmodel(); if (M.off) saveFile(pairName('كشف رصد', M), docxBlob(pairRecDocx(M), true)); else saveFile(pfname('كشف رصد المشروع', 'docx'), docxBlob(precDocx(M), true)); };
-$('#pdHtml').onclick = () => saveFile(pfname('المشروع للطباعة', 'html'), pexportHTML(pmodel()));
 $('#wcP').onclick = () => copyWord($('#psheet'));
 $('#pdfP').onclick = () => printPDF(pexportHTML(pmodel()));
-$('#pcpy').onclick = async () => {
-  if (!creditOk('نسخ النص: المشروع')) return;
-  const t = pplain(pmodel()), box = $('#pcpyBox');
-  try { await navigator.clipboard.writeText(t); box.hidden = true; say('تم نسخ نص بطاقة المشروع وأسئلة المناقشة.'); }
-  catch (e) { box.value = t; box.hidden = false; box.focus(); box.select(); say('حدّد النص في المربع وانسخه يدويًا.'); }
-};
 
 /* ===================== الأدوات حسب الصف (5–12) — وفق وثيقة التقويم 2026/2027 ===================== */
 const TL = {quiz: {n: 'السؤال القصير', a: 1, b: 6}, stest: {n: 'الاختبار القصير', a: 7, b: 12}, act: {n: 'النشاط العملي', a: 1, b: 12}, ptest: {n: 'الاختبار العملي', a: 11, b: 12}, proj: {n: 'المشروع', a: 3, b: 12}};
@@ -1462,7 +1441,7 @@ const LOCKS = () => [
   !PERM.rec && '#tview [data-v="rec"],#texp [data-dx="rec"],#pview [data-v="rec"],#pdRec',
   !PERM.key && '#view [data-v="key"],#dKey,#tview [data-v="key"],#texp [data-dx="key"]',
   !PERM.export && '#dPaper,#dKey,#pdCard,#pdForm,#pdRec,#texp .btn.pri,#wcQ,#wcP,#texp [data-dx="word"]',
-  !PERM.print && '#dHtml,#cpy,#pdHtml,#pcpy,#texp [data-dx="html"],#texp [data-dx="cpy"],#pdfQ,#pdfP,#texp [data-dx="pdf"]',
+  !PERM.print && '#pdfQ,#pdfP,#texp [data-dx="pdf"]',
   !PERM.edit && '[data-act="edit"],[data-act="sedit"]'].filter(Boolean).join(',');
 function markLocks() {
   const sel = LOCKS();
@@ -2136,7 +2115,7 @@ function renderTDesk() {
   $('#tmeter').innerHTML = M.meter();
   $('#tview').innerHTML = VA.map(x => `<button data-v="${x.v}" aria-pressed="${x.v === v.v}">${x.n}</button>`).join('');
   $('#tsheet').innerHTML = M.sheet(v.v);
-  $('#texp').innerHTML = VA.map(x => `<button class="btn pri" data-dx="${x.v}">Word: ${x.n}</button>`).join('') + '<button class="btn" data-dx="html">ملف للطباعة (HTML)</button>' + (SITE ? '<button class="btn" data-dx="pdf">حفظ PDF</button>' : '') + '<button class="btn" data-dx="cpy">نسخ النص</button><button class="btn" data-dx="word">نسخ للصق في Word</button>';
+  $('#texp').innerHTML = VA.map(x => `<button class="btn pri" data-dx="${x.v}">Word: ${x.n}</button>`).join('') + (SITE ? '<button class="btn" data-dx="pdf">حفظ PDF</button>' : '') + '<button class="btn" data-dx="word">نسخ للصق في Word</button>';
   syncMeta();
 }
 function texportHTML(M, V) {
@@ -2174,8 +2153,6 @@ $('#texp').addEventListener('click', async e => {
   const M = TM[S.mode], V = M.views().filter(x => VOK(x.v)), d = b.dataset.dx;
   if (d === 'word') { copyWord($('#tsheet')); return; }
   if (d === 'pdf') { printPDF(texportHTML(M, V)); return; }
-  if (d === 'html') { saveFile(`${TL[S.mode].n} للطباعة ${M.fname()}.html`, texportHTML(M, V)); return; }
-  if (d === 'cpy') { if (!creditOk('نسخ النص: ' + TL[S.mode].n)) return; const t = $('#tsheet').innerText, box = $('#tcpyBox'); try { await navigator.clipboard.writeText(t); box.hidden = true; say('تم نسخ نص المعاينة الحالية.'); } catch (er) { box.value = t; box.hidden = false; box.focus(); box.select(); say('حدّد النص في المربع وانسخه يدويًا.'); } return; }
   const x = V.find(y => y.v === d); saveFile(`${x.f} ${M.fname(d)}.docx`, docxBlob(M.docx(d), x.land));
 });
 $('#metaT').innerHTML = metaHTML(false);
@@ -2242,6 +2219,6 @@ window.APPX = Object.freeze({ALLG, ALLU, esc, render, setPerm: p => { PERM = Obj
   setCGate: f => { CGATE = typeof f === 'function' ? f : null; }, setGuard: setGuard, setNoCred: v => { NOCRED = !!v; markLocks(); }, setCRefresh: f => { CREFRESH = typeof f === 'function' ? f : null; }});
 }
 </script>
-<script src="auth.js?v=f6643fe1"></script>
+<script src="auth.js?v=96fb8395"></script>
 </body>
 </html>
