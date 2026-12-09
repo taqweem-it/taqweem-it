@@ -25,11 +25,12 @@
   const crText = n => n ? `${n} ${n <= 10 ? 'ملفات' : 'ملفًا'}` : 'بلا حد';
   const TOOLS = [['quiz', 'السؤال القصير'], ['stest', 'الاختبار القصير'], ['act', 'النشاط العملي'], ['ptest', 'الاختبار العملي'], ['proj', 'المشروع']];
   const ACTS = [['key', 'عرض نماذج الإجابة ومعايير التصحيح'], ['export', 'تنزيل ملفات Word'], ['print', 'حفظ PDF (في رابط الموقع)'], ['edit', 'تعديل الأسئلة في البنك']];
+  const ACTV = ACTS.filter(a => a[0] !== 'print');
   const ROLES = {
-    sup: {n: 'مشرف تربوي', d: 'يطّلع على كل الصفوف والأدوات ونماذج الإجابة، وينزّلها ويطبعها لمراجعتها، دون تعديل الأسئلة.', all: true, key: true, export: true, print: true, edit: false},
+    sup: {n: 'مشرف تربوي', d: 'يطّلع على كل الصفوف والأدوات ونماذج الإجابة، وينزّلها لمراجعتها، دون تعديل الأسئلة.', all: true, key: true, export: true, print: true, edit: false},
     senior: {n: 'معلم أول', d: 'كل الصفوف والأدوات وجميع الإجراءات، دون إدارة المستخدمين.', all: true, key: true, export: true, print: true, edit: true},
-    teacher: {n: 'معلم', d: 'الصفوف التي يحددها المدير، بكل الأدوات، مع نماذج الإجابة والتنزيل والطباعة وتعديل الأسئلة.', all: false, key: true, export: true, print: true, edit: true},
-    trainee: {n: 'معلم متدرب / زائر', d: 'يستعرض الأدوات في الصفوف المحددة فقط: دون نماذج الإجابة، ودون تنزيل أو طباعة أو نسخ أو تعديل.', all: false, key: false, export: false, print: false, edit: false}
+    teacher: {n: 'معلم', d: 'الصفوف التي يحددها المدير، بكل الأدوات، مع نماذج الإجابة والتنزيل وتعديل الأسئلة.', all: false, key: true, export: true, print: true, edit: true},
+    trainee: {n: 'معلم متدرب / زائر', d: 'يستعرض الأدوات في الصفوف المحددة فقط: دون نماذج الإجابة، ودون تنزيل أو تعديل.', all: false, key: false, export: false, print: false, edit: false}
   };
   const RKEYS = ['sup', 'senior', 'teacher', 'trainee'];
   /* قيود المحتوى: الفصول، والوحدات (رقم الوحدة في كتاب كل صف وفصل)، ومستويات الصعوبة، وميزات إضافية. غيابها في سجل قديم = مسموح كلها */
@@ -145,7 +146,7 @@
   }
 
   /* ---------- رصيد التنزيل (نسخة الموقع، رموز الإصدار 3) ----------
-     الرصيد الأصلي داخل الرمز. كل تنزيل أو PDF أو نسخ يخصم نقطة: يُسجَّل في المتصفح فورًا ويُرسل إلى نموذج Google.
+     الرصيد الأصلي داخل الرمز. كل تنزيل يخصم نقطة: يُسجَّل في المتصفح فورًا ويُرسل إلى نموذج Google.
      تُقرأ ورقة «الأرصدة» المنشورة (تتأخر Google في تحديثها بضع دقائق): المستهلك = الأكبر بين عدد الجدول وعدد هذا الجهاز.
      إن تعذّر الإرسال يُحفظ في المتصفح ويُرسل لاحقًا. «إيقاف» في الجدول يُخرج المعلم من الرمز. */
   let CR = null, crBusy = null, crTimer = 0;
@@ -190,7 +191,7 @@
     const t = !CODE ? '' : !on ? (!SITE && CODE.credit ? `رصيد هذا الرمز ${crText(CODE.credit)}، ويُستخدم من رابط الموقع: ${SITE_URL}` : '')
       : CR && CR.ready ? (CR.unl ? '' : `رصيد التنزيل: ${crLeft()} من ${CR.total}`) : !CODE.credit ? '' : CR && CR.err ? 'تعذّر التحقق من رصيد التنزيل؛ تحقق من الاتصال بالإنترنت.' : 'رصيد التنزيل: جارٍ التحقق…';
     if (b) { b.textContent = t.replace(/؛.*$/, ''); b.hidden = !t || !on; }
-    if (g) { g.textContent = t ? t + (on && CR && CR.ready && !CR.unl ? '. كل تنزيل أو طباعة PDF أو نسخ ورقة يخصم نقطة.' : '') : ''; g.hidden = !t; }
+    if (g) { g.textContent = t ? t + (on && CR && CR.ready && !CR.unl ? '. كل تنزيل يخصم نقطة.' : '') : ''; g.hidden = !t; }
     window.APPX.setNoCred(on && !!CR && CR.ready && !CR.unl && crLeft() <= 0);
   }
   function crRefresh() {
@@ -235,7 +236,7 @@
     CR = null; crBusy = null; clearInterval(crTimer); window.APPX.setNoCred(false); window.APPX.setCRefresh(null);
     window.APPX.setGuard(CODE ? 'معاينة — ' + fmt(CODE.code) : '');
     if (!CODE) return window.APPX.setCGate(null);
-    if (!SITE && CODE.credit) return window.APPX.setCGate(() => `التنزيل والطباعة والنسخ برمزك متاحة من رابط الموقع: ${SITE_URL}`);
+    if (!SITE && CODE.credit) return window.APPX.setCGate(() => `التنزيل برمزك متاح من رابط الموقع: ${SITE_URL}`);
     clearInterval(crTimer);
     if (!crOn()) return window.APPX.setCGate(null);
     window.APPX.setCGate(crGate); window.APPX.setCRefresh(() => crRefresh());
@@ -371,7 +372,7 @@ ${signedIn() ? '<button type="button" class="gbtn sec" id="gBack">طلب صلا�
   const permFields = p => `<fieldset><legend>الدور</legend><select name="role" aria-label="الدور">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}"${k === p.role ? ' selected' : ''}>${r.n}</option>`).join('')}</select> <span class="admnote" data-rd>${esc((ROLES[p.role] || ROLES.teacher).d)}</span></fieldset>
 <fieldset><legend>الصفوف المسموحة</legend><div class="gchk">${ALLG.map(g => chk('g', g, clean(p.grades).includes(g), g)).join('')}<button type="button" class="b" data-a="gall">الكل</button><button type="button" class="b" data-a="gnone">لا شيء</button></div></fieldset>
 <fieldset><legend>أدوات التقويم</legend><div class="gchk">${TOOLS.map(([k, n]) => chk('t', k, (p.tools || []).includes(k), n)).join('')}</div></fieldset>
-<fieldset><legend>الإجراءات</legend><div class="gchk">${ACTS.map(([k, n]) => chk('x', k, p[k] === true, n)).join('')}</div></fieldset>
+<fieldset><legend>الإجراءات</legend><div class="gchk">${ACTS.filter(a => a[0] !== 'print').map(([k, n]) => chk('x', k, p[k] === true, n)).join('')}</div></fieldset>
 ${(q => `<fieldset><legend>الفصول الدراسية</legend><div class="gchk">${SEMS.map(([k, n]) => chk('s', k, q.sems.includes(k), n)).join('')}</div></fieldset>
 <fieldset><legend>الوحدات المسموحة</legend><div class="gchk">${ALLU.map(u => chk('u', u, q.units.includes(u), 'الوحدة ' + u)).join('')}</div><span class="admnote">رقم الوحدة في كتاب كل صف وفصل؛ يُطبَّق على كل الصفوف المسموحة.</span></fieldset>
 <fieldset><legend>مستويات صعوبة الأسئلة والأنشطة والمشاريع</legend><div class="gchk">${LEVELS.map(([k, n]) => chk('l', k, q.levels.includes(k), n)).join('')}</div></fieldset>
@@ -434,7 +435,7 @@ ${!CREDIT_ON ? '<p class="gerr">خدمة الأرصدة لم تُربط بعد: 
 <div class="ued" data-new="1">${PRE && PRE.code ? `<p class="gok">تعديل صلاحيات الرمز <bdi dir="ltr">${esc(fmt(PRE.code))}</bdi>: عدّل ما تريد ثم اضغط «حفظ التعديل»: يبقى رمز المعلم كما هو، ويصله التعديل في رابط الموقع بعد لصقه في جدول الأرصدة. أو أنشئ رمزًا بديلًا إن لم يُستعمل الرمز بعد. <button type="button" class="b" data-a="sclear">إلغاء التعديل</button></p>` : PRE ? `<p class="gok">النموذج معبأ من طلب اشتراك ${esc(PRE.label)}. راجع الصلاحيات ثم اضغط «إنشاء الرمز». <button type="button" class="b" data-a="sclear">إلغاء التعبئة</button></p>` : ''}<label style="display:block;font-weight:700;margin-bottom:4px" for="cLab">وصف الرمز (لسجلك فقط)</label><input type="text" id="cLab" maxlength="80" placeholder="مثال: معلمو مدرسة النور — الحلقة الثانية" value="${PRE ? esc(PRE.label) : ''}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c8cfdc;border-radius:8px;font:inherit;margin-bottom:10px">
 ${permFields(PRE && PRE.rec ? Object.assign(preset(PRE.rec.role || 'teacher', PRE.rec.grades), PRE.rec) : preset('teacher', PRE ? PRE.grades : []))}
 <fieldset><legend>صلاحية الرمز حتى</legend><select name="exp" aria-label="مدة صلاحية الرمز">${expOpts(PRE && PRE.rec ? +PRE.rec.exp : null)}</select></fieldset>
-<fieldset><legend>رصيد التنزيل (الاشتراك)</legend><select name="credit" aria-label="رصيد التنزيل">${[0, ...CREDITS].map(n => `<option value="${n}"${n === (PRE && PRE.rec ? +PRE.rec.credit || 0 : 50) ? ' selected' : ''}>${n ? n + ' تنزيلًا' : 'بلا حد'}</option>`).join('')}</select> <span class="admnote">كل تنزيل أو طباعة PDF أو نسخ ورقة يخصم نقطة. يُحسب في رابط الموقع.</span></fieldset>
+<fieldset><legend>رصيد التنزيل (الاشتراك)</legend><select name="credit" aria-label="رصيد التنزيل">${[0, ...CREDITS].map(n => `<option value="${n}"${n === (PRE && PRE.rec ? +PRE.rec.credit || 0 : 50) ? ' selected' : ''}>${n ? n + ' تنزيلًا' : 'بلا حد'}</option>`).join('')}</select> <span class="admnote">كل تنزيل يخصم نقطة. يُحسب في رابط الموقع.</span></fieldset>
 <div class="uact">${PRE && PRE.code ? '<button type="button" class="b pri" data-a="covr">حفظ التعديل (يبقى الرمز نفسه)</button><button type="button" class="b" data-a="cnew">إنشاء رمز بديل بدلًا من ذلك</button>' : '<button type="button" class="b pri" data-a="cnew">إنشاء الرمز</button>'}</div>
 ${PRE && PRE.code ? '<p class="admnote">مدة الصلاحية والرصيد لا يتغيران مع «حفظ التعديل»؛ للرصيد استخدم عمود «رصيد إضافي» في جدول الأرصدة.</p>' : ''}
 ${NEWO ? `<div style="margin-top:12px;padding:12px;border:2px dashed #157f45;border-radius:10px;background:#fff"><p class="gok" style="margin-top:0">حُفظ تعديل صلاحيات الرمز <bdi dir="ltr">${esc(fmt(NEWO.c))}</bdi> في سجلك. ليصل إلى المعلم دون تغيير رمزه، الصق «رمز الصلاحيات» التالي في ورقة «الأرصدة»، في عمود E «صلاحيات معدّلة»، في صف المفتاح <b dir="ltr">${esc(crKey(NEWO.c))}</b>:</p><div dir="ltr" style="font-size:22px;font-weight:700;letter-spacing:.12em;text-align:center;margin:6px 0">${esc(fmt(NEWO.ovr))}</div><div class="uact"><button type="button" class="b pri" data-a="ocopy" data-c="${esc(NEWO.c)}">نسخ رمز الصلاحيات</button></div><p class="admnote">يسري خلال دقائق. لإلغاء التعديل امسح الخانة. «رمز الصلاحيات» لا يصلح للدخول، ولا يعمل إلا في صف مفتاحه. إن لم يظهر المفتاح في الورقة بعد (لم يُستعمل الرمز)، فأنشئ رمزًا بديلًا بدلًا من ذلك.</p></div>` : ''}
@@ -445,9 +446,9 @@ ${anyRev ? '<p class="gerr">الرموز الموقوفة أو المستبدل�
 <select data-rr="${esc(id)}" aria-label="الدور عند القبول">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}"${k === 'teacher' ? ' selected' : ''}>${r.n}</option>`).join('')}</select><button type="button" class="b pri" data-a="acc" data-u="${esc(id)}">قبول</button><button type="button" class="b dng" data-a="rej" data-u="${esc(id)}">رفض</button></div></div>`).join('') : '<p class="admnote">لا توجد طلبات جديدة. يظهر هنا طلب كل معلم يفتح البرنامج بحساب Claude غير مفعّل.</p>'}</div>
 <div class="admbox"><h3>المستخدمون بحساب Claude (${us.length})</h3>${us.length ? us.map(([id, d]) => { const p = permOf(d); return `<div class="urow"><div class="uhd"><img alt="" src="${esc(av(id))}"><div><div class="un">${esc(nm(id))}</div><div class="ur">${esc(roleName(d.role))} — ${esc(pText(p))} — ${p.tools.length} من 5 أدوات</div></div><span class="sp"></span><span class="pill2 ${d.active === false ? 'off' : 'on'}">${d.active === false ? 'موقوف' : 'مفعّل'}</span><button type="button" class="b" data-a="open" data-u="${esc(id)}" aria-expanded="${OPEN === id}">${OPEN === id ? 'إخفاء' : 'تعديل الصلاحيات'}</button></div>${OPEN === id ? editor(id, d) : ''}</div>`; }).join('') : '<p class="admnote">لم تُضف مستخدمين بحساب Claude بعد.</p>'}
 <h3 style="margin-top:14px">إضافة مستخدم بحساب Claude</h3><div class="srch"><input type="search" id="aQ" placeholder="ابحث باسم المعلم أو بريده في مؤسستك" aria-label="البحث عن مستخدم"></div><div id="aHits">${hitsHTML()}</div></div>
-<div class="admbox"><h3>الأدوار وصلاحياتها الافتراضية</h3><div style="overflow-x:auto"><table class="rmx"><thead><tr><th>الدور</th><th>الصفوف</th><th>الأدوات</th>${ACTS.map(a => `<th>${a[1]}</th>`).join('')}<th>إدارة المستخدمين</th></tr></thead><tbody>
-<tr><td><b>مدير</b> (المالك والمحررون)</td><td>الكل</td><td>الكل</td>${ACTS.map(() => '<td>✓</td>').join('')}<td>✓</td></tr>
-${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الكل' : 'يحددها المدير'}</td><td>الكل</td>${ACTS.map(a => `<td>${r[a[0]] ? '✓' : '—'}</td>`).join('')}<td>—</td></tr>`).join('')}</tbody></table></div>
+<div class="admbox"><h3>الأدوار وصلاحياتها الافتراضية</h3><div style="overflow-x:auto"><table class="rmx"><thead><tr><th>الدور</th><th>الصفوف</th><th>الأدوات</th>${ACTV.map(a => `<th>${a[1]}</th>`).join('')}<th>إدارة المستخدمين</th></tr></thead><tbody>
+<tr><td><b>مدير</b> (المالك والمحررون)</td><td>الكل</td><td>الكل</td>${ACTV.map(() => '<td>✓</td>').join('')}<td>✓</td></tr>
+${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الكل' : 'يحددها المدير'}</td><td>الكل</td>${ACTV.map(a => `<td>${r[a[0]] ? '✓' : '—'}</td>`).join('')}<td>—</td></tr>`).join('')}</tbody></table></div>
 <p class="admnote">الدور قالب يملأ الصلاحيات تلقائيًا، ويمكنك بعد اختياره تعديل الصفوف والأدوات والإجراءات. لإضافة مدير آخر امنحه مستوى «محرر» في مشاركة الأداة.</p>
 <p class="admnote">تنبيه: إخفاء الصفوف والأدوات يتم في واجهة البرنامج؛ ومن يصله الرابط ولديه مهارات تقنية متقدمة قد يصل إلى ملفاتها. لذلك أرسل الرابط والرموز للمعلمين المعنيين فقط.</p></div></div>`;
     const q = $1('#aQ'); if (q) { q.value = lastQ; q.onfocus = () => { if (!q.value) search(''); }; q.oninput = () => search(q.value); }
@@ -461,7 +462,7 @@ ${Object.values(ROLES).map(r => `<tr><td><b>${r.n}</b></td><td>${r.all ? 'الك
     const v = n => [...box.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
     const x = v('x');
     const f = v('f');
-    return {role: box.querySelector('select[name=role]').value, grades: clean(v('g')), tools: v('t'), key: x.includes('key'), export: x.includes('export'), print: x.includes('print'), edit: x.includes('edit'), active: v('active').length > 0,
+    return {role: box.querySelector('select[name=role]').value, grades: clean(v('g')), tools: v('t'), key: x.includes('key'), export: x.includes('export'), print: x.includes('export'), edit: x.includes('edit'), active: v('active').length > 0,
       sems: cleanIn(v('s'), [1, 2]), units: cleanIn(v('u'), ALLU), levels: cleanIn(v('l'), [1, 2, 3]), rand: f.includes('rand'), shuf: f.includes('shuf'), spec: f.includes('spec'), rec: f.includes('rec')};
   }
   const failMsg = e => e && e.code === 'invalid_argument' ? 'لم يُحفظ التغيير: إدارة المستخدمين تحتاج إلى مستوى «محرر» أو «مالك».' : 'تعذّر الحفظ الآن، حاول مرة أخرى.';

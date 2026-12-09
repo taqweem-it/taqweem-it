@@ -180,7 +180,7 @@ h1{font-family:var(--kufi);font-size:clamp(24px,2.6vw,32px);line-height:1.3;marg
 .guard .list::after{opacity:.75}.guard .exp{z-index:8}
 /* قبل الدخول لا يظهر شيء من البرنامج خلف شاشة الدخول */
 body.gated>:not(#gate):not(script){display:none!important}
-@media print{body.guard>*{display:none!important}body.guard::before{content:"طباعة صفحة البرنامج غير متاحة. استخدم أزرار التنزيل أو «حفظ PDF».";display:block;padding:40px;font:20px/1.8 sans-serif;text-align:center}}
+@media print{body.guard>*{display:none!important}body.guard::before{content:"طباعة صفحة البرنامج غير متاحة. استخدم أزرار التنزيل.";display:block;padding:40px;font:20px/1.8 sans-serif;text-align:center}}
 .exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;position:sticky;bottom:0;margin:0 -16px;padding:10px 16px;background:color-mix(in srgb,var(--canvas) 92%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
 .msg{min-height:1.6em;font-size:14px;color:var(--mut);margin:8px 0}
 .msg:empty{display:none}
@@ -306,7 +306,7 @@ body.gated>:not(#gate):not(script){display:none!important}
       <div class="fld"><span class="flab" id="slab">الفصل الدراسي</span><div class="seg" id="sem" role="group" aria-labelledby="slab"><button data-s="1" aria-pressed="false">الأول</button><button data-s="2" aria-pressed="false">الثاني</button></div></div>
       <div class="fld"><span class="flab" id="tlab">أداة التقويم</span><div class="toolrow"><div class="ttabs" id="mode" role="group" aria-labelledby="tlab"></div><span id="bankInfo"></span></div></div>
     </div>
-    <div id="lead" class="guide" role="note"><b>توجيهات للمعلم</b><ul><li>تأكد من مناسبة مستويات الأسئلة لمستوى طلابك.</li><li>تأكد من تدريسك للمهارة التي بُني عليها السؤال.</li></ul></div>
+    <div id="lead" class="guide" role="note"><b>توجيهات للمعلم</b><ul><li>تأكد من مناسبة مستويات الأسئلة لمستوى طلابك.</li><li>تأكد من تدريسك للمهارة التي بُني عليها السؤال.</li><li>تأكد من صحة المعلومة في السؤال.</li></ul></div>
     <nav id="lessons" aria-label="الدروس"></nav>
   </div>
 </section>
@@ -340,10 +340,8 @@ body.gated>:not(#gate):not(script){display:none!important}
     </div>
     <div id="sheet" class="sheetwrap"></div>
     <div class="exp">
-      <button class="btn pri" id="dPaper">Word: ورقة الطالب</button>
-      <button class="btn pri" id="dKey">Word: نموذج الإجابة</button>
-      <button class="btn site" id="pdfQ" hidden>حفظ PDF</button>
-      <button class="btn" id="wcQ">نسخ للصق في Word</button>
+      <button class="btn pri" id="dPaper">تنزيل ورقة الطالب</button>
+      <button class="btn pri" id="dKey">تنزيل نموذج الإجابة</button>
     </div>
     <p id="msg" class="msg" aria-live="polite"></p>
   </aside>
@@ -377,11 +375,9 @@ body.gated>:not(#gate):not(script){display:none!important}
     </div>
     <div id="psheet" class="sheetwrap"></div>
     <div class="exp">
-      <button class="btn pri" id="pdCard">Word: بطاقة المشروع</button>
-      <button class="btn pri" id="pdForm">Word: استمارة التقييم</button>
-      <button class="btn pri" id="pdRec">Word: كشف الرصد</button>
-      <button class="btn site" id="pdfP" hidden>حفظ PDF</button>
-      <button class="btn" id="wcP">نسخ للصق في Word</button>
+      <button class="btn pri" id="pdCard">تنزيل بطاقة المشروع</button>
+      <button class="btn pri" id="pdForm">تنزيل استمارة التقييم</button>
+      <button class="btn pri" id="pdRec">تنزيل كشف الرصد</button>
     </div>
     <p class="msg" aria-live="polite"></p>
   </aside>
@@ -817,7 +813,7 @@ function printPDF(html) {
   f.srcdoc = html; say('في نافذة الطباعة اختر «حفظ بصيغة PDF» بدل الطابعة.');
 }
 /* التنزيل من رابط البرنامج متاح لأعضاء مؤسسة صاحبه فقط؛ لغيرهم: «نسخ للصق في Word» */
-const DLNO = 'تنزيل الملفات من هذا الرابط متاح لأعضاء مؤسسة صاحب البرنامج فقط. بدلًا من ذلك اضغط «نسخ للصق في Word»، ثم افتح Word أو مستندات Google والصق.';
+const DLNO = 'تنزيل الملفات من هذا الرابط متاح لأعضاء مؤسسة صاحب البرنامج فقط. نزّل الملفات من رابط الموقع: taqweem-it.github.io/taqweem-it';
 function noDl() {
   document.body.classList.add('noDl');
   document.querySelectorAll('.exp').forEach(x => { if (!x.nextElementSibling || !x.nextElementSibling.classList.contains('dln')) { const p = document.createElement('p'); p.className = 'dln'; p.textContent = DLNO; x.after(p); } });
@@ -836,11 +832,11 @@ const inGuard = e => document.body.classList.contains('guard') && e.target && e.
 ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, e => {
   if (!inGuard(e)) return;
   e.preventDefault();
-  if (ev === 'copy' || ev === 'cut' || ev === 'contextmenu') lockTip('نسخ المحتوى من المعاينة غير متاح. استخدم أزرار التنزيل أو «نسخ للصق في Word».');
+  if (ev === 'copy' || ev === 'cut' || ev === 'contextmenu') lockTip('نسخ المحتوى من المعاينة غير متاح. استخدم أزرار التنزيل.');
 }, true));
 /* رصيد التنزيل (رمز له رصيد في نسخة الموقع): كل تنزيل أو PDF أو نسخ = نقطة. البوابة CGATE يضبطها auth.js */
 let CGATE = null, NOCRED = false, CREFRESH = null;
-const EXPSEL = '#dPaper,#dKey,#pdfQ,#wcQ,#pdCard,#pdForm,#pdRec,#pdfP,#wcP,#texp button';
+const EXPSEL = '#dPaper,#dKey,#pdCard,#pdForm,#pdRec,#texp button';
 const CREDMSG = 'نفد رصيد التنزيل. اطلب رصيدًا جديدًا من زر «اشتراك» في شاشة الدخول.';
 function creditOk(what) { if (!CGATE) return true; const r = CGATE(String(what || '')); if (r === true) return true; lockTip(r); say(r); return false; }
 async function saveFile(name, data) {
@@ -851,7 +847,7 @@ async function saveFile(name, data) {
     try { await d.save({filename: name, data}); say('تم حفظ الملف: ' + name); }
     catch (e) {
       const c = e && e.code;
-      say(c === 'declined' ? 'أُلغي التنزيل.' : c === 'rate_limited' ? 'هناك نافذة حفظ مفتوحة؛ انتظر لحظة ثم أعد المحاولة.' : c === 'host_unavailable' ? 'هذا التطبيق لا يحفظ الملفات؛ افتح الصفحة في المتصفح أو على الحاسوب، أو استخدم «نسخ للصق في Word».' : c === 'unavailable' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed' ? (noDl(), DLNO) : 'تعذّر التنزيل هنا. استخدم «نسخ النص» بدلًا منه.');
+      say(c === 'declined' ? 'أُلغي التنزيل.' : c === 'rate_limited' ? 'هناك نافذة حفظ مفتوحة؛ انتظر لحظة ثم أعد المحاولة.' : c === 'host_unavailable' ? 'هذا التطبيق لا يحفظ الملفات؛ افتح الصفحة في المتصفح أو على الحاسوب.' : c === 'unavailable' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed' ? (noDl(), DLNO) : 'تعذّر التنزيل هنا. أعد المحاولة، أو افتح رابط الموقع: taqweem-it.github.io/taqweem-it');
     }
     return;
   }
@@ -860,13 +856,11 @@ async function saveFile(name, data) {
     const u = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 5000); say('بدأ تنزيل: ' + name);
-  } catch (e) { say('تعذّر التنزيل في هذا العرض. استخدم «نسخ النص».'); }
+  } catch (e) { say('تعذّر التنزيل في هذا العرض. افتح رابط الموقع: taqweem-it.github.io/taqweem-it'); }
 }
 const fname = (pre, ext) => { const l = lesson(); return `${pre} ص${gOf(l)} ف${l.bk.split('-')[1]} ${l.id} ${l.title}.${ext}`; };
 $('#dPaper').onclick = () => saveFile(fname('السؤال القصير', 'docx'), docxBlob(paperDocx(model())));
 $('#dKey').onclick = () => saveFile(fname('نموذج الإجابة', 'docx'), docxBlob(keyDocx(model())));
-$('#wcQ').onclick = () => copyWord($('#sheet'));
-$('#pdfQ').onclick = () => printPDF(exportHTML(model()));
 
 /* ---------- الواجهة ---------- */
 function renderLessons() {
@@ -1393,8 +1387,6 @@ $('#pdCard').onclick = () => saveFile(pfname('بطاقة المشروع', 'docx'
 const pairName = (pre, M) => `${pre} ${M.pairs.map(R => R.name).join(' و')} ص${S.grade} ف${S.sem}.docx`;
 $('#pdForm').onclick = () => { const M = pmodel(); if (M.off) saveFile(pairName('استمارة تقييم', M), docxBlob(pairFormDocx(M), true)); else saveFile(pfname('استمارة تقييم المشروع', 'docx'), docxBlob(pformDocx(M))); };
 $('#pdRec').onclick = () => { const M = pmodel(); if (M.off) saveFile(pairName('كشف رصد', M), docxBlob(pairRecDocx(M), true)); else saveFile(pfname('كشف رصد المشروع', 'docx'), docxBlob(precDocx(M), true)); };
-$('#wcP').onclick = () => copyWord($('#psheet'));
-$('#pdfP').onclick = () => printPDF(pexportHTML(pmodel()));
 
 /* ===================== الأدوات حسب الصف (5–12) — وفق وثيقة التقويم 2026/2027 ===================== */
 const TL = {quiz: {n: 'السؤال القصير', a: 1, b: 6}, stest: {n: 'الاختبار القصير', a: 7, b: 12}, act: {n: 'النشاط العملي', a: 1, b: 12}, ptest: {n: 'الاختبار العملي', a: 11, b: 12}, proj: {n: 'المشروع', a: 3, b: 12}};
@@ -1440,8 +1432,7 @@ const LOCKS = () => [
   !PERM.spec && '#tview [data-v="blue"],#texp [data-dx="blue"],#tview [data-v="map"],#texp [data-dx="map"]',
   !PERM.rec && '#tview [data-v="rec"],#texp [data-dx="rec"],#pview [data-v="rec"],#pdRec',
   !PERM.key && '#view [data-v="key"],#dKey,#tview [data-v="key"],#texp [data-dx="key"]',
-  !PERM.export && '#dPaper,#dKey,#pdCard,#pdForm,#pdRec,#texp .btn.pri,#wcQ,#wcP,#texp [data-dx="word"]',
-  !PERM.print && '#pdfQ,#pdfP,#texp [data-dx="pdf"]',
+  !PERM.export && '#dPaper,#dKey,#pdCard,#pdForm,#pdRec,#texp .btn.pri',
   !PERM.edit && '[data-act="edit"],[data-act="sedit"]'].filter(Boolean).join(',');
 function markLocks() {
   const sel = LOCKS();
@@ -2115,7 +2106,7 @@ function renderTDesk() {
   $('#tmeter').innerHTML = M.meter();
   $('#tview').innerHTML = VA.map(x => `<button data-v="${x.v}" aria-pressed="${x.v === v.v}">${x.n}</button>`).join('');
   $('#tsheet').innerHTML = M.sheet(v.v);
-  $('#texp').innerHTML = VA.map(x => `<button class="btn pri" data-dx="${x.v}">Word: ${x.n}</button>`).join('') + (SITE ? '<button class="btn" data-dx="pdf">حفظ PDF</button>' : '') + '<button class="btn" data-dx="word">نسخ للصق في Word</button>';
+  $('#texp').innerHTML = VA.map(x => `<button class="btn pri" data-dx="${x.v}">تنزيل ${x.n}</button>`).join('');
   syncMeta();
 }
 function texportHTML(M, V) {
@@ -2219,6 +2210,6 @@ window.APPX = Object.freeze({ALLG, ALLU, esc, render, setPerm: p => { PERM = Obj
   setCGate: f => { CGATE = typeof f === 'function' ? f : null; }, setGuard: setGuard, setNoCred: v => { NOCRED = !!v; markLocks(); }, setCRefresh: f => { CREFRESH = typeof f === 'function' ? f : null; }});
 }
 </script>
-<script src="auth.js?v=ffd753f2"></script>
+<script src="auth.js?v=35cda704"></script>
 </body>
 </html>
