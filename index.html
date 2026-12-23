@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مولّد أدوات التقويم</title>
+<meta name="claude:search" content="مولّد أدوات التقويم لمادة تقنية المعلومات للصفوف 1–12 وفق وثيقة التقويم 2026/2027. يتبع المعلم سبع خطوات مرقمة: الصف والفصل والأداة والمحتوى والأسئلة ثم المراجعة والتنزيل بصيغة Word. يشمل السؤال القصير والاختبار القصير والنشاط العملي والاختبار العملي والمشروع. IT assessment, quiz and worksheet generator in Arabic.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Noto+Kufi+Arabic:wght@600;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
@@ -33,7 +34,7 @@ h1{font-family:var(--kufi);font-size:clamp(24px,2.6vw,32px);line-height:1.3;marg
 .ctl{background:var(--zone);border-bottom:1px solid var(--line)}
 .ctlin{display:grid;gap:12px;padding-block:14px 16px}
 .row{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end}
-.fld{display:grid;gap:6px}
+.fld{display:grid;gap:6px;justify-items:start}
 .flab{font-size:13.5px;font-weight:700;color:var(--mut)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:transparent;padding:8px 14px;min-height:44px;cursor:pointer;font-size:14.5px;color:var(--fg)}
@@ -51,7 +52,7 @@ h1{font-family:var(--kufi);font-size:clamp(24px,2.6vw,32px);line-height:1.3;marg
 .ttabs button[aria-pressed=true] small{color:#dbe3ff}
 #bankInfo{font-size:13.5px;color:var(--mut)}
 #lead{margin:0;font-size:14.5px;max-width:100ch}#lead b{font-family:var(--kufi);font-size:14.5px}#lead ul{margin:2px 0 0;padding-inline-start:20px;color:var(--mut)}#lead li{margin:2px 0}
-#lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.ugs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .ugrp{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px 10px}
 .ugrp h2{font-size:13.5px;margin:0 0 6px;font-weight:700;color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -63,6 +64,23 @@ h1{font-family:var(--kufi);font-size:clamp(24px,2.6vw,32px);line-height:1.3;marg
 @media(max-width:1040px){.grid{grid-template-columns:minmax(0,1fr)}}
 .step{font-family:var(--kufi);font-size:17px;margin:26px 0 10px;line-height:1.5;font-weight:700}
 .step:first-child{margin-top:0}
+/* خطوات العمل: رقم برتقالي لكل خطوة، من 1 إلى 7 في كل أداة، وشريط ثابت أعلى الصفحة ينقل إلى الخطوة */
+:root{--stp:#ff8a1f;--stpi:#0b1020;--sb:52px}
+html{scroll-padding-top:calc(var(--sb) + 10px)}
+.sn{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--stp);color:var(--stpi);font:700 17px/1 'IBM Plex Sans Arabic',system-ui,sans-serif}
+.step,.flab.st{display:flex;align-items:center;gap:10px}
+.flab.st{font-family:var(--kufi);font-size:15.5px;color:var(--fg)}
+.step em{font:400 13px/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 10px}
+#lessons .step{margin:4px 0 8px;font-size:15.5px}
+#sbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+#sbar ol{list-style:none;margin:0 auto;padding-block:4px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#sbar button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;background:none;padding:2px 4px;cursor:pointer;font-size:14.5px;font-weight:700;white-space:nowrap}
+#sbar button:hover:not(:disabled){background:var(--zone)}
+#sbar button:disabled{cursor:default;color:var(--mut);font-weight:400}#sbar button:disabled .sn{background:var(--line);color:var(--mut)}
+#sbar .sn{width:26px;height:26px;font-size:15px}
+.hit{outline:3px solid var(--stp);outline-offset:6px;border-radius:6px}
+@media(max-width:640px){.desk .exp{grid-template-columns:repeat(2,minmax(0,1fr))}.exp .btn{padding-inline:8px;line-height:1.4}}
+@media(max-width:760px){:root{--sb:62px}#sbar ol{padding-inline:6px;gap:0}#sbar button{flex-direction:column;gap:3px;font-size:12.5px;line-height:1.4;padding:3px 0;min-height:52px}}
 .qg{font-family:var(--kufi);font-size:15px;margin:20px 0 8px;font-weight:700;color:var(--mut)}
 .brinfo{color:var(--mut);font-size:14px;margin:6px 0 12px;max-width:78ch}.brinfo.warn{color:var(--warn);font-weight:700}#pdates .pset{margin-bottom:4px}#pdates .pset label{align-content:end}
 .spec{border:1px solid var(--line);background:var(--zone);border-radius:10px;padding:10px 14px;margin-bottom:18px}
@@ -148,9 +166,10 @@ h1{font-family:var(--kufi);font-size:clamp(24px,2.6vw,32px);line-height:1.3;marg
 .emptyst p{margin:0 0 10px;color:var(--mut)}
 .emptyst .avail{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .emptyst .spec{max-width:760px}
-.desk{background:var(--canvas);border:1px solid var(--line);border-radius:12px;padding:16px 16px 0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.desk{background:var(--canvas);border:1px solid var(--line);border-radius:12px;padding:16px 16px 0;position:sticky;top:calc(var(--sb) + 12px);max-height:calc(100vh - var(--sb) - 24px);overflow:auto}
 @media(max-width:1040px){.desk{position:static;max-height:none;overflow:visible}}
 .desk h2{font-family:var(--kufi);font-size:16px;margin:0 0 6px;line-height:1.5}
+.desk h2.step{font-size:17px;margin:0 0 8px}.desk .exp h2.step{grid-column:1/-1;margin:0}
 .sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .si{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;text-align:start;cursor:pointer;color:var(--fg);font-size:13px;line-height:1.45;min-height:44px}
 .si:hover{border-color:var(--cob)}
@@ -299,12 +318,13 @@ body.gated>:not(#gate):not(script){display:none!important}
   </div>
 </header>
 <section id="adm" class="adm" hidden aria-label="إدارة المستخدمين والصلاحيات"></section>
+<nav id="sbar" aria-label="خطوات العمل"><ol class="wrap"></ol></nav>
 <section class="ctl" aria-label="الإعدادات">
   <div class="wrap ctlin">
     <div class="row">
-      <div class="fld"><span class="flab" id="glab">الصف</span><div class="seg" id="grade" role="group" aria-labelledby="glab"><button data-g="1" aria-pressed="false" aria-label="الصف الأول">1</button><button data-g="2" aria-pressed="false" aria-label="الصف الثاني">2</button><button data-g="3" aria-pressed="false" aria-label="الصف الثالث">3</button><button data-g="4" aria-pressed="false" aria-label="الصف الرابع">4</button><button data-g="5" aria-pressed="false" aria-label="الصف الخامس">5</button><button data-g="6" aria-pressed="false" aria-label="الصف السادس">6</button><button data-g="7" aria-pressed="false" aria-label="الصف السابع">7</button><button data-g="8" aria-pressed="false" aria-label="الصف الثامن">8</button><button data-g="9" aria-pressed="false" aria-label="الصف التاسع">9</button><button data-g="10" aria-pressed="false" aria-label="الصف العاشر">10</button><button data-g="11" aria-pressed="false" aria-label="الصف الحادي عشر">11</button><button data-g="12" aria-pressed="false" aria-label="الصف الثاني عشر">12</button></div></div>
-      <div class="fld"><span class="flab" id="slab">الفصل الدراسي</span><div class="seg" id="sem" role="group" aria-labelledby="slab"><button data-s="1" aria-pressed="false">الأول</button><button data-s="2" aria-pressed="false">الثاني</button></div></div>
-      <div class="fld"><span class="flab" id="tlab">أداة التقويم</span><div class="toolrow"><div class="ttabs" id="mode" role="group" aria-labelledby="tlab"></div><span id="bankInfo"></span></div></div>
+      <div class="fld" data-st="1"><span class="flab st" id="glab"><i class="sn">1</i>اختر الصف</span><div class="seg" id="grade" role="group" aria-labelledby="glab"><button data-g="1" aria-pressed="false" aria-label="الصف الأول">1</button><button data-g="2" aria-pressed="false" aria-label="الصف الثاني">2</button><button data-g="3" aria-pressed="false" aria-label="الصف الثالث">3</button><button data-g="4" aria-pressed="false" aria-label="الصف الرابع">4</button><button data-g="5" aria-pressed="false" aria-label="الصف الخامس">5</button><button data-g="6" aria-pressed="false" aria-label="الصف السادس">6</button><button data-g="7" aria-pressed="false" aria-label="الصف السابع">7</button><button data-g="8" aria-pressed="false" aria-label="الصف الثامن">8</button><button data-g="9" aria-pressed="false" aria-label="الصف التاسع">9</button><button data-g="10" aria-pressed="false" aria-label="الصف العاشر">10</button><button data-g="11" aria-pressed="false" aria-label="الصف الحادي عشر">11</button><button data-g="12" aria-pressed="false" aria-label="الصف الثاني عشر">12</button></div></div>
+      <div class="fld" data-st="2"><span class="flab st" id="slab"><i class="sn">2</i>اختر الفصل الدراسي</span><div class="seg" id="sem" role="group" aria-labelledby="slab"><button data-s="1" aria-pressed="false">الأول</button><button data-s="2" aria-pressed="false">الثاني</button></div></div>
+      <div class="fld" data-st="3"><span class="flab st" id="tlab"><i class="sn">3</i>اختر أداة التقويم</span><div class="toolrow"><div class="ttabs" id="mode" role="group" aria-labelledby="tlab"></div><span id="bankInfo"></span></div></div>
     </div>
     <div id="lead" class="guide" role="note"><b>توجيهات للمعلم</b><ul><li>تأكد من مناسبة مستويات الأسئلة لمستوى طلابك.</li><li>تأكد من تدريسك للمهارة التي بُني عليها السؤال.</li><li>تأكد من صحة المعلومة في السؤال.</li></ul></div>
     <nav id="lessons" aria-label="الدروس"></nav>
@@ -315,6 +335,8 @@ body.gated>:not(#gate):not(script){display:none!important}
 <main class="wrap grid" id="app">
   <section aria-label="اختيار الأسئلة">
     <div id="specQ"></div>
+    <h2 class="step" data-st="5"><i class="sn">5</i><span>اختر سؤالًا لكل مفردة</span></h2>
+    <p class="brinfo">اضغط على المفردة، ثم اضغط على السؤال الذي تريده لها، وكرّر ذلك لبقية المفردات. أو اضغط «اختيار عشوائي للكل».</p>
     <div class="tabs" id="tabs" role="tablist" aria-label="مفردات السؤال القصير"></div>
     <div class="tools">
       <div class="seg" id="diff" role="group" aria-label="مستوى الصعوبة">
@@ -329,6 +351,7 @@ body.gated>:not(#gate):not(script){display:none!important}
   </section>
 
   <aside class="desk" id="desk" aria-label="معاينة الورقة">
+    <h2 class="step" data-st="6"><i class="sn">6</i><span>راجع الورقة</span></h2>
     <h2 id="deskTitle"></h2>
     <div class="sum" id="sum"></div>
     <div class="meter" id="meter"></div>
@@ -340,6 +363,7 @@ body.gated>:not(#gate):not(script){display:none!important}
     </div>
     <div id="sheet" class="sheetwrap"></div>
     <div class="exp">
+      <h2 class="step" data-st="7"><i class="sn">7</i><span>نزّل ملفات Word</span></h2>
       <button class="btn pri" id="dPaper">تنزيل ورقة الطالب</button>
       <button class="btn pri" id="dKey">تنزيل نموذج الإجابة</button>
     </div>
@@ -349,7 +373,7 @@ body.gated>:not(#gate):not(script){display:none!important}
 <main class="wrap grid" id="papp" hidden>
   <section aria-label="إعداد المشروع">
     <div id="specP"></div>
-    <h2 class="step">1. إعدادات التنفيذ</h2>
+    <h2 class="step" data-st="4"><i class="sn">4</i><span>حدد نوع العمل والمواعيد</span></h2>
     <div class="pset">
       <label>نوع العمل<select id="pkind"><option>فردي</option><option>جماعي</option><option>فردي أو جماعي</option></select></label>
       <label>تاريخ البدء<input type="date" id="pstart"></label>
@@ -358,15 +382,16 @@ body.gated>:not(#gate):not(script){display:none!important}
     <div class="pset" id="pevbox" hidden><label class="w2">استمارة التقييم<select id="pev"><option value="">استمارة المولّد: لكل مشروع 10 درجات (7.5 تطبيق + 2.5 استدلال)</option><option value="off">الاستمارة الرسمية للمشروعين المترابطين (10 بنود: 1 / 0.5 / 0)</option></select></label><label id="pnumL" hidden>عدد الأزواج المقيَّمة<select id="pnum"><option value="1">زوج واحد: يُرصد مجموعه للمشروعين (10 و10)</option><option value="2">زوجان: كل زوج مشروع من 10</option></select></label><label id="p2L" hidden>الزوج الآخر في التقويم<select id="p2"></select></label></div>
     <p class="brinfo" id="ppair" hidden></p>
     <div id="pdates"></div>
-    <h2 class="step">2. اختر المشروع</h2>
+    <h2 class="step" data-st="5"><i class="sn">5</i><span>اختر المشروع</span></h2>
     <div id="pfilt" hidden></div>
     <div id="plist" class="list" role="radiogroup" aria-label="المشاريع المقترحة"></div>
     <div id="pgen" hidden></div>
-    <h2 class="step" id="prqh">3. أسئلة المناقشة عند التسليم (الاستدلال: 5 درجات)</h2>
-    <p class="brinfo">اختر سؤالًا واحدًا لكل معيار؛ يظهر في استمارة التقييم مع مؤشرات الإجابة وتوزيع الدرجة.</p>
+    <h2 class="step opt"><span id="prqh">أسئلة المناقشة عند التسليم (الاستدلال: 5 درجات)</span><em>اختياري</em></h2>
+    <p class="brinfo">اختير لك سؤال لكل معيار، ويمكنك تغييره؛ يظهر في استمارة التقييم مع مؤشرات الإجابة وتوزيع الدرجة.</p>
     <div id="prq"></div>
   </section>
   <aside class="desk" id="pdesk" aria-label="معاينة المشروع">
+    <h2 class="step" data-st="6"><i class="sn">6</i><span>راجع الورقة</span></h2>
     <h2 id="pdeskTitle"></h2>
     <div class="meter" id="pmeter"></div>
     <div id="metaP"></div>
@@ -375,6 +400,7 @@ body.gated>:not(#gate):not(script){display:none!important}
     </div>
     <div id="psheet" class="sheetwrap"></div>
     <div class="exp">
+      <h2 class="step" data-st="7"><i class="sn">7</i><span>نزّل ملفات Word</span></h2>
       <button class="btn pri" id="pdCard">تنزيل بطاقة المشروع</button>
       <button class="btn pri" id="pdForm">تنزيل استمارة التقييم</button>
       <button class="btn pri" id="pdRec">تنزيل كشف الرصد</button>
@@ -388,6 +414,7 @@ body.gated>:not(#gate):not(script){display:none!important}
     <div id="tset"></div>
   </section>
   <aside class="desk" id="tdesk" aria-label="المعاينة">
+    <h2 class="step" data-st="6"><i class="sn">6</i><span>راجع الورقة</span></h2>
     <h2 id="tdeskTitle"></h2>
     <div class="meter" id="tmeter"></div>
     <div id="metaT"></div>
@@ -863,9 +890,26 @@ $('#dPaper').onclick = () => saveFile(fname('السؤال القصير', 'docx')
 $('#dKey').onclick = () => saveFile(fname('نموذج الإجابة', 'docx'), docxBlob(keyDocx(model())));
 
 /* ---------- الواجهة ---------- */
+/* عناوين الخطوات المرقمة: SN خطوة أساسية، SO جزء اختياري بلا رقم */
+const SN = (n, t) => `<h2 class="step" data-st="${n}"><i class="sn">${n}</i><span>${t}</span></h2>`;
+const SO = t => `<h2 class="step opt"><span>${t}</span><em>اختياري</em></h2>`;
+const STN = {quiz: ['الدرس', 'الأسئلة'], stest: ['المحتوى', 'الأسئلة'], act: ['الوحدة', 'النشاط'], ptest: ['الوحدة', 'المهمة'], proj: ['المواعيد', 'المشروع']};
+const stEl = n => [...document.querySelectorAll(`[data-st="${n}"]`)].find(x => x.offsetParent);
+function stepBar() {
+  const had = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.go7 : '';
+  $('#sbar ol').innerHTML = ['الصف', 'الفصل', 'الأداة', ...STN[S.mode], 'مراجعة', 'تنزيل'].map((t, i) => `<li><button data-go7="${i + 1}"${stEl(i + 1) || document.body.classList.contains('gated') ? '' : ' disabled'}><i class="sn">${i + 1}</i>${t}</button></li>`).join('');
+  if (had) { const b = $(`#sbar [data-go7="${had}"]`); if (b) b.focus({preventScroll: true}); }
+}
+$('#sbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-go7]'), n = b && +b.dataset.go7, el = n && stEl(n); if (!el) return;
+  const desk = n > 5 && el.closest('.desk'), behavior = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', wide = matchMedia('(min-width:1041px)').matches;
+  if (n === 6) desk.scrollTop = 0;
+  if (n === 7) desk.scrollIntoView({behavior, block: wide ? 'nearest' : 'end'}); else (desk || el).scrollIntoView({behavior, block: 'start'});
+  document.querySelectorAll('.hit').forEach(x => x.classList.remove('hit')); el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 1600);
+});
 function renderLessons() {
   const B = bankOf(), cur = lesson(), us = [...new Set(B.lessons.map(l => l.u))];
-  $('#lessons').innerHTML = us.map(u => `<div class="ugrp"><h2>الوحدة ${esc(u)}: ${esc((B.units || {})[u] || '')}</h2><div class="chips">${B.lessons.filter(l => l.u === u).map(l => `<button class="chip" data-l="${esc(l.uid)}" data-u="${esc(l.u)}"${PLK(UOK(l.u))} aria-pressed="${cur && l.uid === cur.uid}"><span>${esc(l.id)}</span>${esc(l.title)}</button>`).join('')}</div></div>`).join('');
+  $('#lessons').innerHTML = SN(4, 'اختر الدرس') + '<div class="ugs">' + us.map(u => `<div class="ugrp"><h2>الوحدة ${esc(u)}: ${esc((B.units || {})[u] || '')}</h2><div class="chips">${B.lessons.filter(l => l.u === u).map(l => `<button class="chip" data-l="${esc(l.uid)}" data-u="${esc(l.u)}"${PLK(UOK(l.u))} aria-pressed="${cur && l.uid === cur.uid}"><span>${esc(l.id)}</span>${esc(l.title)}</button>`).join('')}</div></div>`).join('') + '</div>';
 }
 function renderPick() {
   document.querySelectorAll('#grade button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.g === S.grade));
@@ -909,7 +953,7 @@ function renderList() {
   $('#brinfo').textContent = `السؤال ${b.q === 1 ? 'الأول' : 'الثاني'}، المفردة (${b.n}): ${b.type} — الهدف التقويمي: ${b.lvl} — ${MARK(b.mark)}. اضغط على السؤال لاختياره.`;
   $('#list').innerHTML = idx.length ? idx.map(i => cardHTML(l, b, i)).join('') : '<div class="empty">لا توجد أسئلة بهذا المستوى في هذه المفردة.</div>';
   const pos = BR.indexOf(b);
-  $('#next').textContent = pos < BR.length - 1 ? `التالي: المفردة (${BR[pos + 1].n}) ←` : 'إلى معاينة الورقة ↓';
+  $('#next').textContent = pos < BR.length - 1 ? `التالي: المفردة (${BR[pos + 1].n}) ←` : 'الخطوة 6: راجع الورقة ↓';
 }
 function renderDesk() {
   const M = model(), l = M.l, s = sel(l), n = outCount(l, s);
@@ -940,7 +984,8 @@ function permLock(t) {
   return '';
 }
 function setBand() { BQ = BRX[band(S.grade)]; BR = BQ.slots; if (!BR.some(b => b.k === S.tab)) S.tab = BR[0].k; }
-function render() {
+function render() { renderAll(); stepBar(); }
+function renderAll() {
   applyPerm(); setBand();
   if (!PERM.grades.length || !PERM.sems.length || !toolsFor(S.grade).length) {
     ['#app', '#papp', '#tapp'].forEach(x => { $(x).hidden = true; }); $('#lessons').hidden = true; renderPick();
@@ -1367,7 +1412,7 @@ function renderPDesk() {
   document.querySelectorAll('#pview button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === S.pview));
   syncMeta();
 }
-function renderProj() { renderPList(); renderPGen(); renderPSet(); renderPRq(); const off = pmodel().off; $('#prqh').textContent = off ? '3. أسئلة المناقشة عند التسليم (شفهية، لا تُرصد في الاستمارة الرسمية)' : `3. أسئلة المناقشة عند التسليم (الاستدلال: ${MW(TT(pproj()).r)})`; renderPDesk(); }
+function renderProj() { renderPList(); renderPGen(); renderPSet(); renderPRq(); const off = pmodel().off; $('#prqh').textContent = off ? 'أسئلة المناقشة عند التسليم (شفهية، لا تُرصد في الاستمارة الرسمية)' : `أسئلة المناقشة عند التسليم (الاستدلال: ${MW(TT(pproj()).r)})`; renderPDesk(); }
 const pickProj = i => { const st = pst(), P = projBank().list[i]; if (P && st.pid !== P.id) { st.pid = P.id; if (!P.gen) st.p = i; st.rq = [0, 0, 0]; savePj(); } renderProj(); };
 $('#plist').addEventListener('click', e => { const c = e.target.closest('[data-p]'); if (c) pickProj(+c.dataset.p); });
 $('#pfilt').addEventListener('click', e => { const b = e.target.closest('[data-pfu],[data-pfl],[data-pfr]'); if (!b) return; S.pf = S.pf || {u: 0, l: 0}; if (b.dataset.pfu !== undefined) S.pf.u = +b.dataset.pfu; else if (b.dataset.pfr !== undefined) S.pf.pr = +b.dataset.pfr; else S.pf.l = +b.dataset.pfl; renderPList(); });
@@ -1693,9 +1738,9 @@ TM.stest = {
     const LS = stLessons(B, st.bsc), sel = st.bsel[tab.id], usedBy = {}, SC = stScopes(B), BAD = SC.filter(x => !x.ok);
     I.forEach(x => { if (x.id !== tab.id && x.d.ou) usedBy[x.d.ou] = x.n; });
     const C = stCands(tab, B, st).filter(c => (!S.stdiff || c.q.d === S.stdiff) && (!st.bles || st.bles === 'all' || c.L.id === st.bles));
-    return `<h2 class="step">1. نطاق الاختبار</h2><div class="pset"><label class="w2">المحتوى المشمول<select data-f="bsc" data-re>${SC.map(x => `<option value="${x.k}"${x.k === String(st.bsc) ? ' selected' : ''}${x.ok && x.pk ? '' : ' disabled'}>${esc(x.t)}${x.pk ? '' : ' (غير متاح في صلاحياتك)'}${x.ok ? '' : ` (مخرجاتها ${x.n} فقط)`}</option>`).join('')}</select></label>${S.grade <= 8 ? `<label>رقم الاختبار<select data-f="n" data-num>${opt([1, 2], st.n, ['الاختبار القصير (1)', 'الاختبار القصير (2)'])}</select></label>` : ''}${dateF(st)}</div>
+    return `<h2 class="step" data-st="4"><i class="sn">4</i><span>حدد محتوى الاختبار وتاريخه</span></h2><div class="pset"><label class="w2">المحتوى المشمول<select data-f="bsc" data-re>${SC.map(x => `<option value="${x.k}"${x.k === String(st.bsc) ? ' selected' : ''}${x.ok && x.pk ? '' : ' disabled'}>${esc(x.t)}${x.pk ? '' : ' (غير متاح في صلاحياتك)'}${x.ok ? '' : ` (مخرجاتها ${x.n} فقط)`}</option>`).join('')}</select></label>${S.grade <= 8 ? `<label>رقم الاختبار<select data-f="n" data-num>${opt([1, 2], st.n, ['الاختبار القصير (1)', 'الاختبار القصير (2)'])}</select></label>` : ''}${dateF(st)}</div>
 <p class="brinfo">يمكن أن يغطي الاختبار القصير وحدة واحدة أو وحدتين أو المنهج كاملًا. التوزيع يحقق مواصفات الوثيقة: ${MW(P.tot)}؛ تذكر وفهم ${P.obj[0]}، وتطبيق ${P.obj[1]}، واستدلال ${P.obj[2]}. ولا يتكرر المخرج التعليمي (كما ورد في قائمة مخرجات التعلم بالكتاب) في أكثر من مفردة، فالأسئلة التي يقيس مخرجها مفردةً أخرى تظهر معطّلة.</p>${BAD.length ? `<p class="brinfo warn" role="note"><b>تنبيه:</b> ${BAD.map(x => `${esc(x.t)} لها ${x.n} مخرجات فقط في الكتاب`).join('، و')}، والاختبار ${BAD[0].need} ${BAD[0].need >= 3 && BAD[0].need <= 10 ? 'مفردات' : 'مفردة'}؛ وبما أن الوثيقة تمنع تكرار المخرج في الاختبار الواحد فلا يمكن بناؤه منها وحدها. ${SC.some(x => x.k.includes('+') && x.ok) ? 'اختر نطاقًا يجمعها بوحدة أخرى.' : 'لذلك يُبنى الاختبار من المنهج كاملًا، ويقيس كل مخرج مرة واحدة.'}</p>` : ''}
-<h2 class="step">2. اختر سؤالًا لكل مفردة</h2>
+<h2 class="step" data-st="5"><i class="sn">5</i><span>اختر سؤالًا لكل مفردة</span></h2><p class="brinfo">اضغط على المفردة، ثم اضغط على السؤال الذي تريده لها، وكرّر ذلك لبقية المفردات. أو اضغط «اختيار عشوائي للكل».</p>
 <div class="tabs t6" role="tablist" aria-label="مفردات الاختبار">${I.map(x => `<button class="tab" role="tab" data-act="stab" data-i="${esc(x.id)}" aria-selected="${x.id === tab.id}"><b>المفردة (${x.n})</b><small>${QT1[x.t]} · ${OBJ[x.y]} · ${MW(x.m)}</small>${x.c ? `<small>الوحدة ${x.c.L.u}، الدرس ${esc(x.c.L.id)}</small><span class="pill d${x.c.q.d}">${DIF[x.c.q.d]}</span>` : ''}</button>`).join('')}</div>
 <div class="tools"><div class="seg" role="group" aria-label="مستوى الصعوبة">${[0, 1, 2, 3].map(d => `<button data-act="sdiff" data-d="${d}" aria-pressed="${(S.stdiff || 0) === d}">${d ? DIF[d] : 'الكل'}</button>`).join('')}</div><label class="tsel">الدرس<select data-f="bles" data-re>${opt(['all', ...LS.map(l => l.id)], st.bles || 'all', ['كل الدروس', ...LS.map(l => `${l.id}: ${l.title}`)])}</select></label><button class="btn" data-act="srnd">بديل عشوائي لهذه المفردة</button><button class="btn" data-act="srndAll">اختيار عشوائي للكل</button></div>
 <p class="brinfo">المفردة (${tab.n}): ${QT1[tab.t]}، الهدف التقويمي: ${OBJ[tab.y]}، ${MW(tab.m)}. ${C.length} سؤالًا متاحًا. اضغط على السؤال لاختياره.</p>
@@ -1750,8 +1795,8 @@ TM.stest = {
   left() {
     if (stBank()) return this.bleft();
     const st = this.st(), P = this.P(), I = stItems();
-    let h = `<h2 class="step">1. بيانات الاختبار</h2><div class="pset">${S.grade <= 8 ? `<label>رقم الاختبار<select data-f="n" data-num>${opt([1, 2], st.n, ['الاختبار القصير (1)', 'الاختبار القصير (2)'])}</select></label>` : ''}<label class="w2">المحتوى المشمول (الدروس أو الوحدة)<input type="text" data-f="scope" value="${esc(st.scope)}" placeholder="مثال: الوحدة الأولى — الدروس 1-1 إلى 1-3"></label>${dateF(st)}</div>
-<p class="brinfo">التوزيع الآتي يحقق مواصفات الوثيقة للصف ${GR[S.grade]}: ${MW(P.tot)}؛ تذكر وفهم ${P.obj[0]}، وتطبيق ${P.obj[1]}، واستدلال ${P.obj[2]}. اكتب المفردات هنا لتظهر في الورقة ونموذج الإجابة، أو اترك أي حقل فارغًا لتكمله في ملف Word.</p><h2 class="step">2. المفردات</h2>`;
+    let h = `<h2 class="step" data-st="4"><i class="sn">4</i><span>حدد محتوى الاختبار وتاريخه</span></h2><div class="pset">${S.grade <= 8 ? `<label>رقم الاختبار<select data-f="n" data-num>${opt([1, 2], st.n, ['الاختبار القصير (1)', 'الاختبار القصير (2)'])}</select></label>` : ''}<label class="w2">المحتوى المشمول (الدروس أو الوحدة)<input type="text" data-f="scope" value="${esc(st.scope)}" placeholder="مثال: الوحدة الأولى — الدروس 1-1 إلى 1-3"></label>${dateF(st)}</div>
+<p class="brinfo">التوزيع الآتي يحقق مواصفات الوثيقة للصف ${GR[S.grade]}: ${MW(P.tot)}؛ تذكر وفهم ${P.obj[0]}، وتطبيق ${P.obj[1]}، واستدلال ${P.obj[2]}. اكتب المفردات هنا لتظهر في الورقة ونموذج الإجابة، أو اترك أي حقل فارغًا لتكمله في ملف Word.</p><h2 class="step" data-st="5"><i class="sn">5</i><span>اكتب المفردات</span></h2>`;
     P.Q.forEach((q, qi) => { h += `<h3 class="qg">السؤال ${ORD[qi]}: ${QT[q.t]} (${MW(qMarks(P, qi))})</h3>` + I.filter(x => x.qi === qi).map(x => this.ied(x)).join(''); });
     return h;
   },
@@ -1880,15 +1925,15 @@ TM.ptest = {
     const st = this.st(), U = ptUnits(), ex = EXPT[this.unit()], TK = ptTasks(this.unit()), sm = st.steps.reduce((a, x) => a + (+x.m || 0), 0);
     const ta = (f, lab, ph) => `<label>${lab}<textarea data-f="${f}" placeholder="${esc(ph || '')}">${esc(st[f])}</textarea></label>`;
     const ti = (f, lab, ph) => `<label>${lab}<input type="text" data-f="${f}" value="${esc(st[f])}" placeholder="${esc(ph || '')}"></label>`;
-    return `<h2 class="step">1. الوحدة</h2><div class="pset"><label class="w2">الوحدة<select data-f="unit" data-num data-re>${U.map((u, i) => `<option value="${i}"${i == st.unit ? ' selected' : ''}${UOK(i + 1) ? '' : ' disabled'}>${esc(u)}${UOK(i + 1) ? '' : ' (غير متاحة في صلاحياتك)'}</option>`).join('')}</select></label>${dateF(st)}</div>
-${TK.length ? `<p class="brinfo">مهام جاهزة مبنية على الأنشطة العملية في الكتاب المدرسي ومخرجات دليل المعلم، بمستويات صعوبة متدرجة. اختيار مهمة يملأ الورقتين أدناه ويستبدل ما كتبته، ثم يمكنك تعديلها.</p><div class="list ptl" role="radiogroup" aria-label="مهام الاختبار العملي الجاهزة">${TK.map(x => `<article class="cand pc${x.id === st.pid ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${x.id === st.pid}" data-act="ptask" data-i="${x.id}"${PLK(LVOK(x.lv))}><div class="top"><span class="pill d${x.lv}">${DIF[x.lv]}</span><span class="tag bk">${esc(x.src)}</span><span class="tag">${x.meth === 1 ? 'الورقة الثانية: ملف به مشكلة' : 'الورقة الثانية: سيناريو'}</span><span class="chosen">مُختار</span></div><h3>${esc(x.title)}</h3><p class="stem">${esc(x.intro)}</p><p class="hint">${x.outs.length === 1 ? 'المخرج' : 'المخرجات'}: ${x.outs.map(esc).join(' • ')}</p></article>`).join('')}</div>` : ex ? `<div class="acts"><button class="btn" data-act="example">تعبئة بمثال مقترح لهذه الوحدة</button></div><p class="brinfo">المثال مقترح لتوضيح طريقة البناء؛ عدّله ليطابق الكتاب المدرسي ومخرجات الوحدة. التعبئة تستبدل ما كتبته.</p>` : '<p class="brinfo">اكتب المهمة وفق مخرجات الوحدة العملية في الكتاب المدرسي.</p>'}
-<h2 class="step">2. الورقة الأولى: المهمة التطبيقية (7 درجات)</h2><div class="edit">${ti('title', 'عنوان المهمة', 'مثال: إعداد تقرير عمل لشركة ناشئة')}${ta('intro', 'مدخل المهمة: ما المطلوب إنجازه، والأدوات التي سيستخدمها الطالب')}${ti('tools', 'البرامج أو المنصات', 'مثال: Microsoft Excel')}${ta('outs', 'مخرجات التعلم العملية المقيسة (مخرج في كل سطر)', 'انقلها من دليل المعلم')}${ta('prep', 'تجهيزات المعلم قبل الاختبار (ملفات وصور ومجلدات)')}
+    return `<h2 class="step" data-st="4"><i class="sn">4</i><span>اختر الوحدة وتاريخ التطبيق</span></h2><div class="pset"><label class="w2">الوحدة<select data-f="unit" data-num data-re>${U.map((u, i) => `<option value="${i}"${i == st.unit ? ' selected' : ''}${UOK(i + 1) ? '' : ' disabled'}>${esc(u)}${UOK(i + 1) ? '' : ' (غير متاحة في صلاحياتك)'}</option>`).join('')}</select></label>${dateF(st)}</div>
+${TK.length ? `<h2 class="step" data-st="5"><i class="sn">5</i><span>اختر مهمة جاهزة</span></h2><p class="brinfo">مهام جاهزة مبنية على الأنشطة العملية في الكتاب المدرسي ومخرجات دليل المعلم، بمستويات صعوبة متدرجة. اختيار مهمة يملأ الورقتين أدناه ويستبدل ما كتبته، ثم يمكنك تعديلها.</p><div class="list ptl" role="radiogroup" aria-label="مهام الاختبار العملي الجاهزة">${TK.map(x => `<article class="cand pc${x.id === st.pid ? ' on' : ''}" role="radio" tabindex="0" aria-checked="${x.id === st.pid}" data-act="ptask" data-i="${x.id}"${PLK(LVOK(x.lv))}><div class="top"><span class="pill d${x.lv}">${DIF[x.lv]}</span><span class="tag bk">${esc(x.src)}</span><span class="tag">${x.meth === 1 ? 'الورقة الثانية: ملف به مشكلة' : 'الورقة الثانية: سيناريو'}</span><span class="chosen">مُختار</span></div><h3>${esc(x.title)}</h3><p class="stem">${esc(x.intro)}</p><p class="hint">${x.outs.length === 1 ? 'المخرج' : 'المخرجات'}: ${x.outs.map(esc).join(' • ')}</p></article>`).join('')}</div>` : ex ? `<div class="acts"><button class="btn" data-act="example">تعبئة بمثال مقترح لهذه الوحدة</button></div><p class="brinfo">المثال مقترح لتوضيح طريقة البناء؛ عدّله ليطابق الكتاب المدرسي ومخرجات الوحدة. التعبئة تستبدل ما كتبته.</p>` : '<p class="brinfo">اكتب المهمة وفق مخرجات الوحدة العملية في الكتاب المدرسي.</p>'}
+${TK.length ? SO('تعديل الورقة الأولى: المهمة التطبيقية (7 درجات)') : SN(5, 'اكتب الورقة الأولى: المهمة التطبيقية (7 درجات)')}<div class="edit">${ti('title', 'عنوان المهمة', 'مثال: إعداد تقرير عمل لشركة ناشئة')}${ta('intro', 'مدخل المهمة: ما المطلوب إنجازه، والأدوات التي سيستخدمها الطالب')}${ti('tools', 'البرامج أو المنصات', 'مثال: Microsoft Excel')}${ta('outs', 'مخرجات التعلم العملية المقيسة (مخرج في كل سطر)', 'انقلها من دليل المعلم')}${ta('prep', 'تجهيزات المعلم قبل الاختبار (ملفات وصور ومجلدات)')}
 <div class="pset"><label>زمن التنفيذ<select data-f="dur">${opt(['حصة دراسية واحدة', 'حصتان دراسيتان'], st.dur)}</select></label><label class="w2">نوع المنتج (للتوثيق)<select data-f="ptype" data-num>${opt([0, 1, 2], st.ptype, PTYPE.map(p => p.n))}</select></label></div>
 <fieldset class="steps"><legend>خطوات التنفيذ الرئيسة (4 خطوات على الأقل، مجموع درجاتها 6)</legend>${st.steps.map((x, i) => `<div class="stepr"><label>الخطوة ${i + 1}<textarea data-f="steps.${i}.t">${esc(x.t)}</textarea></label><label>الدرجة<select data-f="steps.${i}.m" data-num>${opt([0.5, 1, 1.5, 2, 3], x.m)}</select></label>${st.steps.length > 4 ? `<button class="btn" data-act="delStep" data-i="${i}" aria-label="حذف الخطوة ${i + 1}">حذف</button>` : '<span></span>'}</div>`).join('')}<div class="acts"><button class="btn" data-act="addStep">إضافة خطوة</button><span class="hint">المجموع الحالي: ${sm} من 6</span></div></fieldset>
 ${ta('prod', 'مواصفات المنتج النهائي (بند في كل سطر)')}</div>
-<h2 class="step">3. الورقة الثانية: المهمة الاستدلالية (3 درجات)</h2><div class="edit"><div class="pset"><label class="w2">طريقة التنفيذ<select data-f="meth" data-num data-re>${opt([1, 2], st.meth, ['الطريقة الأولى: ملف مرفق به مشكلة فنية', 'الطريقة الثانية: سيناريو مكتوب لمشكلة تقنية'])}</select></label></div>
+${TK.length ? SO('تعديل الورقة الثانية: المهمة الاستدلالية (3 درجات)') : '<h2 class="step">ثم الورقة الثانية: المهمة الاستدلالية (3 درجات)</h2>'}<div class="edit"><div class="pset"><label class="w2">طريقة التنفيذ<select data-f="meth" data-num data-re>${opt([1, 2], st.meth, ['الطريقة الأولى: ملف مرفق به مشكلة فنية', 'الطريقة الثانية: سيناريو مكتوب لمشكلة تقنية'])}</select></label></div>
 ${ta('prob', st.meth === 1 ? 'وصف الملف المرفق والمشكلة الظاهرة فيه' : 'السيناريو: وصف مكتوب للمشكلة التقنية المرتبطة بالمهمة')}${ti('q', 'السؤال التحليلي', PQ)}${ta('cause', 'الإجابة المتوقعة: السبب المحتمل (للمعلم)')}${ta('fix', 'الإجابة المتوقعة: الحل العملي (للمعلم)')}</div>
-<h2 class="step">4. كشف الرصد</h2><div class="pset"><label>عدد صفوف الطلاب<select data-f="rows" data-num>${opt([20, 25, 30, 35, 40], st.rows)}</select></label></div>`;
+<h2 class="step opt"><span>كشف الرصد</span><em>اختياري</em></h2><div class="pset"><label>عدد صفوف الطلاب<select data-f="rows" data-num>${opt([20, 25, 30, 35, 40], st.rows)}</select></label></div>`;
   },
   act(a, el) {
     const st = this.st();
@@ -1995,14 +2040,14 @@ TM.act = {
     const F = L.filter(x => (!st.uf || x.u === st.uf) && (!st.lf || x.lv === st.lf));
     const card = x => { const j = oth(y => acOne() ? y.aid === x.id : !!y.u && y.u === x.u), dis = j >= 0, on = x.id === c.aid;
       return `<article class="cand pc${on ? ' on' : ''}${dis ? ' dis' : ''}" role="radio" tabindex="0" aria-checked="${on}" aria-disabled="${dis}" data-act="apick" data-i="${x.id}"${PLK(UOK(x.u) && LVOK(x.lv))}><div class="top"><span class="pill d${x.lv}">${DIF[x.lv]}</span><span class="tag bk">النشاط ${acCode(x)}</span><span class="tag">الوحدة ${x.u}</span><span class="tag">${acLessons(x).length > 1 ? 'الدروس' : 'الدرس'} ${acLessons(x).join('، ')}</span>${dis ? `<span class="tag ed">${acOne() ? 'مختار للنشاط' : 'وحدة النشاط'} ${ORD[j]}</span>` : ''}<span class="chosen">مُختار</span></div><h3>${esc(x.title)}</h3><p class="stem">${esc(x.intro)}</p><p class="hint">${x.tasks.length} مهام، مجموعها ${acM()} ${acM() > 10 ? 'درجة' : 'درجات'} • ${acKeys(x).length} ${acKeys(x).length > 10 ? 'مخرجًا' : 'مخرجات'}</p></article>`; };
-    return `<h2 class="step">1. النشاط المطلوب إعداده</h2><div class="seg slots" role="group" aria-label="${acNW()} العملية">${st.a.slice(0, acN()).map((x, i) => slot(i)).join('')}</div>
+    return `<h2 class="step" data-st="4"><i class="sn">4</i><span>حدد النشاط ووحدته وتاريخه</span></h2><div class="seg slots" role="group" aria-label="${acNW()} العملية">${st.a.slice(0, acN()).map((x, i) => slot(i)).join('')}</div>
 <p class="brinfo">${acN() === 3 ? 'تُعد خطة لتقييم 3 وحدات مختلفة خلال العام الدراسي: ثلاثة أنشطة مختلفة، 15 درجة لكل نشاط، ينفذها الطالب فرديًا في الصف أثناء الحصة، مع التوجيه والدعم المستمر من المعلم. يمكن توزيع الأنشطة الثلاثة بين الفصلين، فاترك فارغًا ما ستطبقه في الفصل الآخر.' : `تُعد خطة لتقييم وحدتين مختلفتين: نشاطان في الفصل الدراسي من وحدتين مختلفتين، ${acM()} ${acM() > 10 ? 'درجة' : 'درجات'} لكل نشاط، ينفذهما الطالب فرديًا في الصف أثناء الحصة.`}${acOne() && L.length ? ' ولأن هذا الفصل يضم وحدة واحدة، يُختار النشاطان منها بحيث يقيس كل منهما دروسًا مختلفة.' : ''}</p>
 <div class="pset"><label class="w2">وحدة النشاط ${ORD[n]}<select data-f="a.${n}.u" data-num data-re><option value="0">اختر الوحدة</option>${U.map(u => `<option value="${u}"${u === c.u ? ' selected' : ''}${UOK(u) ? '' : ' disabled'}${(j => j >= 0 && !acOne() ? ` disabled>الوحدة ${u}: ${esc(acUName(u))} (وحدة النشاط ${ORD[j]})` : `>الوحدة ${u}: ${esc(acUName(u))}`)(oth(y => y.u === u))}</option>`).join('')}</select></label><label>تاريخ تطبيق النشاط<input type="date" data-f="a.${n}.date" value="${esc(c.date || '')}"></label></div>
-${L.length ? `<h2 class="step">2. اختر نشاطًا جاهزًا</h2><p class="brinfo">${L.length} نشاطًا مبنية على تدريبات الكتاب المدرسي ومخرجات دليل المعلم، بثلاثة مستويات${acOne() ? '' : ' لكل وحدة'}. اختيار نشاط يملأ ورقة النشاط والاستمارة أدناه ويستبدل ما كتبته، ثم يمكنك تعديله. ${acOne() ? 'النشاط المختار للنشاط الآخر معطّل.' : 'أنشطة وحدة النشاط الآخر معطّلة.'}</p><div class="afilt"><div class="seg" role="group" aria-label="تصفية الأنشطة حسب الوحدة">${[0, ...U].map(u => `<button data-act="auf" data-i="${u}" aria-pressed="${st.uf === u}">${u ? 'الوحدة ' + u : 'كل الوحدات'}</button>`).join('')}</div><div class="seg" role="group" aria-label="تصفية الأنشطة حسب المستوى">${[0, 1, 2, 3].map(l => `<button data-act="alf" data-i="${l}" aria-pressed="${st.lf === l}">${l ? DIF[l] : 'كل المستويات'}</button>`).join('')}</div></div><div class="list ptl" role="radiogroup" aria-label="الأنشطة العملية الجاهزة">${F.map(card).join('') || '<p class="brinfo">لا توجد أنشطة بهذه التصفية.</p>'}</div>` : '<p class="brinfo">لم تُضف أنشطة جاهزة لهذا الفصل بعد؛ اكتب مهام النشاط أدناه وفق ضوابط الوثيقة ومخرجات الوحدة.</p>'}
-<h2 class="step">${L.length ? 3 : 2}. ورقة النشاط والاستمارة (${MW(acM())})</h2><div class="edit">${ti('title', 'عنوان النشاط')}${ta('intro', 'الموقف: ما المطلوب من الطالب وسببه')}${ti('tools', 'البرامج والأدوات')}${ta('outs', 'مخرجات التعلم المقيسة (مخرج في كل سطر)', 'انقلها من دليل المعلم')}${ta('prep', 'تجهيزات المعلم قبل النشاط (ملفات وأجهزة وحسابات)')}
+${L.length ? `<h2 class="step" data-st="5"><i class="sn">5</i><span>اختر نشاطًا جاهزًا</span></h2><p class="brinfo">${L.length} نشاطًا مبنية على تدريبات الكتاب المدرسي ومخرجات دليل المعلم، بثلاثة مستويات${acOne() ? '' : ' لكل وحدة'}. اختيار نشاط يملأ ورقة النشاط والاستمارة أدناه ويستبدل ما كتبته، ثم يمكنك تعديله. ${acOne() ? 'النشاط المختار للنشاط الآخر معطّل.' : 'أنشطة وحدة النشاط الآخر معطّلة.'}</p><div class="afilt"><div class="seg" role="group" aria-label="تصفية الأنشطة حسب الوحدة">${[0, ...U].map(u => `<button data-act="auf" data-i="${u}" aria-pressed="${st.uf === u}">${u ? 'الوحدة ' + u : 'كل الوحدات'}</button>`).join('')}</div><div class="seg" role="group" aria-label="تصفية الأنشطة حسب المستوى">${[0, 1, 2, 3].map(l => `<button data-act="alf" data-i="${l}" aria-pressed="${st.lf === l}">${l ? DIF[l] : 'كل المستويات'}</button>`).join('')}</div></div><div class="list ptl" role="radiogroup" aria-label="الأنشطة العملية الجاهزة">${F.map(card).join('') || '<p class="brinfo">لا توجد أنشطة بهذه التصفية.</p>'}</div>` : '<p class="brinfo">لم تُضف أنشطة جاهزة لهذا الفصل بعد؛ اكتب مهام النشاط أدناه وفق ضوابط الوثيقة ومخرجات الوحدة.</p>'}
+${L.length ? SO(`تعديل ورقة النشاط والاستمارة (${MW(acM())})`) : SN(5, `اكتب ورقة النشاط والاستمارة (${MW(acM())})`)}<div class="edit">${ti('title', 'عنوان النشاط')}${ta('intro', 'الموقف: ما المطلوب من الطالب وسببه')}${ti('tools', 'البرامج والأدوات')}${ta('outs', 'مخرجات التعلم المقيسة (مخرج في كل سطر)', 'انقلها من دليل المعلم')}${ta('prep', 'تجهيزات المعلم قبل النشاط (ملفات وأجهزة وحسابات)')}
 <div class="pset"><label>زمن التنفيذ<select data-f="a.${n}.dur">${opt(['حصة دراسية واحدة', 'حصتان دراسيتان'], c.dur)}</select></label></div>
 <fieldset class="steps"><legend>مهام النشاط (درجة كل مهمة حسب وزنها وتعقيدها، والمجموع ${acM()})</legend>${c.tasks.map((x, i) => `<div class="stepr"><label>المهمة ${i + 1}<textarea data-f="a.${n}.tasks.${i}.t">${esc(x.t)}</textarea></label><label>الدرجة<select data-f="a.${n}.tasks.${i}.m" data-num>${opt(ACM, x.m)}</select></label>${c.tasks.length > 3 ? `<button class="btn" data-act="adel" data-i="${i}" aria-label="حذف المهمة ${i + 1}">حذف</button>` : '<span></span>'}<label class="crit">معيار الأداء للمهمة ${i + 1}<textarea data-f="a.${n}.tasks.${i}.c" placeholder="ما الذي يجب أن يظهر في عمل الطالب ليحصل على الدرجة كاملة؟">${esc(x.c)}</textarea></label></div>`).join('')}<div class="acts"><button class="btn" data-act="aadd">إضافة مهمة</button><span class="hint">المجموع الحالي: ${sm} من ${acM()}</span></div></fieldset></div>
-<h2 class="step">${L.length ? 4 : 3}. كشف الرصد</h2><div class="pset"><label>عدد صفوف الطلاب<select data-f="rows" data-num>${opt([20, 25, 30, 35, 40], st.rows)}</select></label></div>`;
+<h2 class="step opt"><span>كشف الرصد</span><em>اختياري</em></h2><div class="pset"><label>عدد صفوف الطلاب<select data-f="rows" data-num>${opt([20, 25, 30, 35, 40], st.rows)}</select></label></div>`;
   },
   act(a, el) {
     const st = this.st(), c = this.cur(), i = el.dataset.i;
@@ -2106,7 +2151,7 @@ function renderTDesk() {
   $('#tmeter').innerHTML = M.meter();
   $('#tview').innerHTML = VA.map(x => `<button data-v="${x.v}" aria-pressed="${x.v === v.v}">${x.n}</button>`).join('');
   $('#tsheet').innerHTML = M.sheet(v.v);
-  $('#texp').innerHTML = VA.map(x => `<button class="btn pri" data-dx="${x.v}">تنزيل ${x.n}</button>`).join('');
+  $('#texp').innerHTML = SN(7, 'نزّل ملفات Word') + VA.map(x => `<button class="btn pri" data-dx="${x.v}">تنزيل ${x.n}</button>`).join('');
   syncMeta();
 }
 function texportHTML(M, V) {
