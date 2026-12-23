@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مولّد أدوات التقويم</title>
-<meta name="claude:search" content="مولّد أدوات التقويم لمادة تقنية المعلومات للصفوف 1–12 وفق وثيقة التقويم 2026/2027. يتبع المعلم سبع خطوات مرقمة: الصف والفصل والأداة والمحتوى والأسئلة ثم المراجعة والتنزيل بصيغة Word. يشمل السؤال القصير والاختبار القصير والنشاط العملي والاختبار العملي والمشروع. IT assessment, quiz and worksheet generator in Arabic.">
+<meta name="claude:search" content="مولّد أدوات التقويم لمادة تقنية المعلومات للصفوف 1–12 وفق وثيقة التقويم 2026/2027. يتبع المعلم ثماني خطوات مرقمة: الصف والفصل والأداة والمحتوى والأسئلة وبيانات الورقة ثم المراجعة والتنزيل بصيغة Word. يشمل السؤال القصير والاختبار القصير والنشاط العملي والاختبار العملي والمشروع. IT assessment, quiz and worksheet generator in Arabic.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Noto+Kufi+Arabic:wght@600;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
@@ -64,7 +64,7 @@ h1{font-family:var(--kufi);font-size:clamp(24px,2.6vw,32px);line-height:1.3;marg
 @media(max-width:1040px){.grid{grid-template-columns:minmax(0,1fr)}}
 .step{font-family:var(--kufi);font-size:17px;margin:26px 0 10px;line-height:1.5;font-weight:700}
 .step:first-child{margin-top:0}
-/* خطوات العمل: رقم برتقالي لكل خطوة، من 1 إلى 7 في كل أداة، وشريط ثابت أعلى الصفحة ينقل إلى الخطوة */
+/* خطوات العمل: رقم برتقالي لكل خطوة، من 1 إلى 8 في كل أداة، وشريط ثابت أعلى الصفحة ينقل إلى الخطوة */
 :root{--stp:#ff8a1f;--stpi:#0b1020;--sb:52px}
 html{scroll-padding-top:calc(var(--sb) + 10px)}
 .sn{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--stp);color:var(--stpi);font:700 17px/1 'IBM Plex Sans Arabic',system-ui,sans-serif}
@@ -73,14 +73,14 @@ html{scroll-padding-top:calc(var(--sb) + 10px)}
 .step em{font:400 13px/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 10px}
 #lessons .step{margin:4px 0 8px;font-size:15.5px}
 #sbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
-#sbar ol{list-style:none;margin:0 auto;padding-block:4px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#sbar ol{list-style:none;margin:0 auto;padding-block:4px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 #sbar button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;background:none;padding:2px 4px;cursor:pointer;font-size:14.5px;font-weight:700;white-space:nowrap}
 #sbar button:hover:not(:disabled){background:var(--zone)}
 #sbar button:disabled{cursor:default;color:var(--mut);font-weight:400}#sbar button:disabled .sn{background:var(--line);color:var(--mut)}
 #sbar .sn{width:26px;height:26px;font-size:15px}
 .hit{outline:3px solid var(--stp);outline-offset:6px;border-radius:6px}
 @media(max-width:640px){.desk .exp{grid-template-columns:repeat(2,minmax(0,1fr))}.exp .btn{padding-inline:8px;line-height:1.4}}
-@media(max-width:760px){:root{--sb:62px}#sbar ol{padding-inline:6px;gap:0}#sbar button{flex-direction:column;gap:3px;font-size:12.5px;line-height:1.4;padding:3px 0;min-height:52px}}
+@media(max-width:760px){:root{--sb:62px}#sbar ol{padding-inline:6px;gap:0}#sbar button{flex-direction:column;gap:3px;font-size:12px;line-height:1.4;padding:3px 0;min-height:52px}}
 .qg{font-family:var(--kufi);font-size:15px;margin:20px 0 8px;font-weight:700;color:var(--mut)}
 .brinfo{color:var(--mut);font-size:14px;margin:6px 0 12px;max-width:78ch}.brinfo.warn{color:var(--warn);font-weight:700}#pdates .pset{margin-bottom:4px}#pdates .pset label{align-content:end}
 .spec{border:1px solid var(--line);background:var(--zone);border-radius:10px;padding:10px 14px;margin-bottom:18px}
@@ -169,7 +169,7 @@ html{scroll-padding-top:calc(var(--sb) + 10px)}
 .desk{background:var(--canvas);border:1px solid var(--line);border-radius:12px;padding:16px 16px 0;position:sticky;top:calc(var(--sb) + 12px);max-height:calc(100vh - var(--sb) - 24px);overflow:auto}
 @media(max-width:1040px){.desk{position:static;max-height:none;overflow:visible}}
 .desk h2{font-family:var(--kufi);font-size:16px;margin:0 0 6px;line-height:1.5}
-.desk h2.step{font-size:17px;margin:0 0 8px}.desk .exp h2.step{grid-column:1/-1;margin:0}
+.desk h2.step{font-size:17px;margin:0 0 8px}.desk div+h2.step{margin-top:18px}.desk .exp h2.step{grid-column:1/-1;margin:0}
 .sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .si{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;text-align:start;cursor:pointer;color:var(--fg);font-size:13px;line-height:1.45;min-height:44px}
 .si:hover{border-color:var(--cob)}
@@ -185,6 +185,7 @@ html{scroll-padding-top:calc(var(--sb) + 10px)}
 @media(max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}}
 .fields label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 .fields input,.fields select{font-size:16px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 9px;min-height:42px}
+.fields label.w2{grid-column:1/-1}.msum{font-weight:400;color:var(--mut);margin-inline-start:10px}
 .mhint{font-size:13px;color:var(--mut);margin:8px 0 0}
 .viewbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .viewbar .seg button[aria-pressed=true]{background:var(--cobf);color:#fff}
@@ -351,11 +352,12 @@ body.gated>:not(#gate):not(script){display:none!important}
   </section>
 
   <aside class="desk" id="desk" aria-label="معاينة الورقة">
-    <h2 class="step" data-st="6"><i class="sn">6</i><span>راجع الورقة</span></h2>
+    <h2 class="step" data-st="6"><i class="sn">6</i><span>أدخل بيانات الورقة</span></h2>
+    <div id="metaQ"></div>
+    <h2 class="step" data-st="7"><i class="sn">7</i><span>راجع الورقة</span></h2>
     <h2 id="deskTitle"></h2>
     <div class="sum" id="sum"></div>
     <div class="meter" id="meter"></div>
-    <div id="metaQ"></div>
     <div class="viewbar">
       <div class="seg" id="view" role="group" aria-label="نوع المعاينة"><button data-v="paper" aria-pressed="true">ورقة الطالب</button><button data-v="key" aria-pressed="false">نموذج الإجابة</button></div>
       <label class="chk"><input type="checkbox" id="shuf"> خلط ترتيب البدائل</label>
@@ -363,7 +365,7 @@ body.gated>:not(#gate):not(script){display:none!important}
     </div>
     <div id="sheet" class="sheetwrap"></div>
     <div class="exp">
-      <h2 class="step" data-st="7"><i class="sn">7</i><span>نزّل ملفات Word</span></h2>
+      <h2 class="step" data-st="8"><i class="sn">8</i><span>نزّل ملفات Word</span></h2>
       <button class="btn pri" id="dPaper">تنزيل ورقة الطالب</button>
       <button class="btn pri" id="dKey">تنزيل نموذج الإجابة</button>
     </div>
@@ -391,16 +393,17 @@ body.gated>:not(#gate):not(script){display:none!important}
     <div id="prq"></div>
   </section>
   <aside class="desk" id="pdesk" aria-label="معاينة المشروع">
-    <h2 class="step" data-st="6"><i class="sn">6</i><span>راجع الورقة</span></h2>
+    <h2 class="step" data-st="6"><i class="sn">6</i><span>أدخل بيانات الورقة</span></h2>
+    <div id="metaP"></div>
+    <h2 class="step" data-st="7"><i class="sn">7</i><span>راجع الورقة</span></h2>
     <h2 id="pdeskTitle"></h2>
     <div class="meter" id="pmeter"></div>
-    <div id="metaP"></div>
     <div class="viewbar">
       <div class="seg" id="pview" role="group" aria-label="نوع المعاينة"><button data-v="card" aria-pressed="true">بطاقة المشروع</button><button data-v="form" aria-pressed="false">استمارة التقييم</button><button data-v="rec" aria-pressed="false">كشف الرصد</button></div>
     </div>
     <div id="psheet" class="sheetwrap"></div>
     <div class="exp">
-      <h2 class="step" data-st="7"><i class="sn">7</i><span>نزّل ملفات Word</span></h2>
+      <h2 class="step" data-st="8"><i class="sn">8</i><span>نزّل ملفات Word</span></h2>
       <button class="btn pri" id="pdCard">تنزيل بطاقة المشروع</button>
       <button class="btn pri" id="pdForm">تنزيل استمارة التقييم</button>
       <button class="btn pri" id="pdRec">تنزيل كشف الرصد</button>
@@ -414,10 +417,11 @@ body.gated>:not(#gate):not(script){display:none!important}
     <div id="tset"></div>
   </section>
   <aside class="desk" id="tdesk" aria-label="المعاينة">
-    <h2 class="step" data-st="6"><i class="sn">6</i><span>راجع الورقة</span></h2>
+    <h2 class="step" data-st="6"><i class="sn">6</i><span>أدخل بيانات الورقة</span></h2>
+    <div id="metaT"></div>
+    <h2 class="step" data-st="7"><i class="sn">7</i><span>راجع الورقة</span></h2>
     <h2 id="tdeskTitle"></h2>
     <div class="meter" id="tmeter"></div>
-    <div id="metaT"></div>
     <div class="viewbar"><div class="seg" id="tview" role="group" aria-label="نوع المعاينة"></div></div>
     <div id="tsheet" class="sheetwrap"></div>
     <div class="exp" id="texp"></div>
@@ -897,14 +901,14 @@ const STN = {quiz: ['الدرس', 'الأسئلة'], stest: ['المحتوى', '
 const stEl = n => [...document.querySelectorAll(`[data-st="${n}"]`)].find(x => x.offsetParent);
 function stepBar() {
   const had = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.go7 : '';
-  $('#sbar ol').innerHTML = ['الصف', 'الفصل', 'الأداة', ...STN[S.mode], 'مراجعة', 'تنزيل'].map((t, i) => `<li><button data-go7="${i + 1}"${stEl(i + 1) || document.body.classList.contains('gated') ? '' : ' disabled'}><i class="sn">${i + 1}</i>${t}</button></li>`).join('');
+  $('#sbar ol').innerHTML = ['الصف', 'الفصل', 'الأداة', ...STN[S.mode], 'البيانات', 'مراجعة', 'تنزيل'].map((t, i) => `<li><button data-go7="${i + 1}"${stEl(i + 1) || document.body.classList.contains('gated') ? '' : ' disabled'}><i class="sn">${i + 1}</i>${t}</button></li>`).join('');
   if (had) { const b = $(`#sbar [data-go7="${had}"]`); if (b) b.focus({preventScroll: true}); }
 }
 $('#sbar').addEventListener('click', e => {
   const b = e.target.closest('[data-go7]'), n = b && +b.dataset.go7, el = n && stEl(n); if (!el) return;
   const desk = n > 5 && el.closest('.desk'), behavior = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', wide = matchMedia('(min-width:1041px)').matches;
-  if (n === 6) desk.scrollTop = 0;
-  if (n === 7) desk.scrollIntoView({behavior, block: wide ? 'nearest' : 'end'}); else (desk || el).scrollIntoView({behavior, block: 'start'});
+  if (desk && wide && n < 8) desk.scrollTop += el.getBoundingClientRect().top - desk.getBoundingClientRect().top - 14;
+  if (n === 8) desk.scrollIntoView({behavior, block: wide ? 'nearest' : 'end'}); else (desk && wide ? desk : el).scrollIntoView({behavior, block: 'start'});
   document.querySelectorAll('.hit').forEach(x => x.classList.remove('hit')); el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 1600);
 });
 function renderLessons() {
@@ -953,7 +957,7 @@ function renderList() {
   $('#brinfo').textContent = `السؤال ${b.q === 1 ? 'الأول' : 'الثاني'}، المفردة (${b.n}): ${b.type} — الهدف التقويمي: ${b.lvl} — ${MARK(b.mark)}. اضغط على السؤال لاختياره.`;
   $('#list').innerHTML = idx.length ? idx.map(i => cardHTML(l, b, i)).join('') : '<div class="empty">لا توجد أسئلة بهذا المستوى في هذه المفردة.</div>';
   const pos = BR.indexOf(b);
-  $('#next').textContent = pos < BR.length - 1 ? `التالي: المفردة (${BR[pos + 1].n}) ←` : 'الخطوة 6: راجع الورقة ↓';
+  $('#next').textContent = pos < BR.length - 1 ? `التالي: المفردة (${BR[pos + 1].n}) ←` : 'الخطوة 6: أدخل بيانات الورقة ↓';
 }
 function renderDesk() {
   const M = model(), l = M.l, s = sel(l), n = outCount(l, s);
@@ -984,7 +988,7 @@ function permLock(t) {
   return '';
 }
 function setBand() { BQ = BRX[band(S.grade)]; BR = BQ.slots; if (!BR.some(b => b.k === S.tab)) S.tab = BR[0].k; }
-function render() { renderAll(); stepBar(); }
+function render() { renderAll(); metaOpen(); stepBar(); }
 function renderAll() {
   applyPerm(); setBand();
   if (!PERM.grades.length || !PERM.sems.length || !toolsFor(S.grade).length) {
@@ -1070,15 +1074,17 @@ $('#list').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key ==
 
 /* ===================== بيانات رأس الورقة (مشتركة) ===================== */
 function metaHTML(q) {
-  return `<details class="meta"><summary>بيانات رأس الورقة</summary><div class="fields">
-<label>السطر الأول<input type="text" data-m="l1"></label><label>السطر الثاني<input type="text" data-m="l2"></label>
-<label>المديرية<input type="text" data-m="dir"></label><label>المدرسة<input type="text" data-m="school" placeholder="مدرسة ..."></label>
+  return `<details class="meta"><summary><b>المدرسة والمعلم</b><span class="msum"></span></summary><div class="fields">
+<label>المدرسة<input type="text" data-m="school" placeholder="مدرسة ..."></label><label>اسم المعلم/ة (اختياري)<input type="text" data-m="teacher"></label>
+<label class="w2">المديرية<input type="text" data-m="dir"></label>${q ? '<label>رقم السؤال القصير<select data-m="num"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>' : ''}
 <label>العام الدراسي<input type="text" data-m="year"></label><label>الفصل الدراسي<select data-m="term"><option>الأول</option><option>الثاني</option></select></label>
-${q ? '<label>رقم السؤال القصير<select data-m="num"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>' : ''}<label>اسم المعلم/ة (اختياري)<input type="text" data-m="teacher"></label>
-</div><p class="mhint">كل الحقول قابلة للتعديل، وما تكتبه يُحفظ في متصفحك ويظهر تلقائيًا في كل ورقة جديدة. اترك الحقل فارغًا لإخفاء سطره من الورقة. <button class="lnk metaReset" type="button">استعادة النصوص الافتراضية</button></p></details>`;
+<label>السطر الأول<input type="text" data-m="l1"></label><label>السطر الثاني<input type="text" data-m="l2"></label>
+</div><p class="mhint">أدخلها مرة واحدة: تُحفظ في متصفحك وتظهر تلقائيًا في كل ورقة. الحقل الفارغ لا يظهر في الورقة. <button class="lnk metaReset" type="button">استعادة النصوص الافتراضية</button></p></details>`;
 }
 $('#metaQ').innerHTML = metaHTML(true); $('#metaP').innerHTML = metaHTML(false);
-function syncMeta() { document.querySelectorAll('[data-m]').forEach(el => { if (document.activeElement !== el) el.value = S.meta[el.dataset.m] ?? ''; }); }
+function syncMeta() { document.querySelectorAll('[data-m]').forEach(el => { if (document.activeElement !== el) el.value = S.meta[el.dataset.m] ?? ''; }); document.querySelectorAll('.msum').forEach(x => { x.textContent = [S.meta.school, S.meta.teacher].filter(Boolean).join('، ') || 'لم تُدخل بعد'; }); }
+/* تبقى خانات البيانات مفتوحة حتى يُكتب اسم المدرسة، ثم تُطوى ويظهر ملخصها */
+const metaOpen = () => document.querySelectorAll('.meta').forEach(d => { d.open = !S.meta.school; });
 const refreshDesk = () => { if (S.mode === 'quiz') { if (lesson()) renderDesk(); } else if (S.mode === 'proj') { if (pproj()) renderPDesk(); } else renderTDesk(); };
 document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('[data-m]'); if (!el) return; S.meta[el.dataset.m] = el.value; store.set('meta', S.meta); refreshDesk(); });
 document.addEventListener('click', e => { if (!e.target.closest('.metaReset')) return; S.meta = Object.assign({}, META_DEF, {v: 2, term: TERM[S.sem]}); store.set('meta', S.meta); syncMeta(); refreshDesk(); say('أُعيدت بيانات رأس الورقة إلى النصوص الافتراضية.'); });
@@ -2151,7 +2157,7 @@ function renderTDesk() {
   $('#tmeter').innerHTML = M.meter();
   $('#tview').innerHTML = VA.map(x => `<button data-v="${x.v}" aria-pressed="${x.v === v.v}">${x.n}</button>`).join('');
   $('#tsheet').innerHTML = M.sheet(v.v);
-  $('#texp').innerHTML = SN(7, 'نزّل ملفات Word') + VA.map(x => `<button class="btn pri" data-dx="${x.v}">تنزيل ${x.n}</button>`).join('');
+  $('#texp').innerHTML = SN(8, 'نزّل ملفات Word') + VA.map(x => `<button class="btn pri" data-dx="${x.v}">تنزيل ${x.n}</button>`).join('');
   syncMeta();
 }
 function texportHTML(M, V) {
